@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+tests/_results.json
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# 作業用の内部資料（公開しない）
+docs/_internal/

@@ -1,0 +1,1004 @@
+{
+  "description": "bkw_ledger の標準の様式。区分は会社計算規則に沿う。side は表示の向き（debit：借方残高を正、credit：貸方残高を正）。subtotal の terms は行の key と符号。",
+  "balance_sheet": [
+    {
+      "type": "heading",
+      "label_ja": "資産の部",
+      "label_en": "Assets",
+      "level": 0
+    },
+    {
+      "type": "heading",
+      "label_ja": "流動資産",
+      "label_en": "Current assets",
+      "level": 1
+    },
+    {
+      "type": "line",
+      "key": "cash",
+      "label_ja": "現金及び預金",
+      "label_en": "Cash and deposits",
+      "accounts": [
+        "1110",
+        "1120",
+        "1130",
+        "1140"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "ar",
+      "label_ja": "売掛金",
+      "label_en": "Accounts receivable",
+      "accounts": [
+        "1210"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "nr",
+      "label_ja": "受取手形",
+      "label_en": "Notes receivable",
+      "accounts": [
+        "1220"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "allowance",
+      "label_ja": "貸倒引当金",
+      "label_en": "Allowance for doubtful accounts",
+      "accounts": [
+        "1230"
+      ],
+      "side": "debit",
+      "deduction": true
+    },
+    {
+      "type": "line",
+      "key": "merch",
+      "label_ja": "商品",
+      "label_en": "Merchandise",
+      "accounts": [
+        "1310"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "prepaid",
+      "label_ja": "前払費用",
+      "label_en": "Prepaid expenses",
+      "accounts": [
+        "1410"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "other_rec",
+      "label_ja": "未収入金",
+      "label_en": "Other receivables",
+      "accounts": [
+        "1420"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "ct_refund",
+      "label_ja": "未収還付消費税等",
+      "label_en": "Consumption tax refund receivable",
+      "accounts": [
+        "1450"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "it_refund",
+      "label_ja": "未収還付法人税等",
+      "label_en": "Income taxes refund receivable",
+      "accounts": [
+        "1470"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "suspense_tax",
+      "label_ja": "仮払消費税等・仮払法人税等",
+      "label_en": "Suspense tax payments",
+      "accounts": [
+        "1430",
+        "1440",
+        "1460"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "subtotal",
+      "key": "current_assets",
+      "label_ja": "流動資産合計",
+      "label_en": "Total current assets",
+      "terms": [
+        {
+          "key": "cash",
+          "sign": 1
+        },
+        {
+          "key": "ar",
+          "sign": 1
+        },
+        {
+          "key": "nr",
+          "sign": 1
+        },
+        {
+          "key": "allowance",
+          "sign": 1
+        },
+        {
+          "key": "merch",
+          "sign": 1
+        },
+        {
+          "key": "prepaid",
+          "sign": 1
+        },
+        {
+          "key": "other_rec",
+          "sign": 1
+        },
+        {
+          "key": "ct_refund",
+          "sign": 1
+        },
+        {
+          "key": "it_refund",
+          "sign": 1
+        },
+        {
+          "key": "suspense_tax",
+          "sign": 1
+        }
+      ],
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "label_ja": "固定資産",
+      "label_en": "Non-current assets",
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "label_ja": "有形固定資産",
+      "label_en": "Property, plant and equipment",
+      "level": 2
+    },
+    {
+      "type": "line",
+      "key": "buildings",
+      "label_ja": "建物",
+      "label_en": "Buildings",
+      "accounts": [
+        "1510"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "buildings_ad",
+      "label_ja": "減価償却累計額",
+      "label_en": "Accumulated depreciation",
+      "accounts": [
+        "1515"
+      ],
+      "side": "debit",
+      "deduction": true
+    },
+    {
+      "type": "line",
+      "key": "machinery",
+      "label_ja": "機械装置",
+      "label_en": "Machinery and equipment",
+      "accounts": [
+        "1520"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "machinery_ad",
+      "label_ja": "減価償却累計額",
+      "label_en": "Accumulated depreciation",
+      "accounts": [
+        "1525"
+      ],
+      "side": "debit",
+      "deduction": true
+    },
+    {
+      "type": "line",
+      "key": "vehicles",
+      "label_ja": "車両運搬具",
+      "label_en": "Vehicles",
+      "accounts": [
+        "1530"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "vehicles_ad",
+      "label_ja": "減価償却累計額",
+      "label_en": "Accumulated depreciation",
+      "accounts": [
+        "1535"
+      ],
+      "side": "debit",
+      "deduction": true
+    },
+    {
+      "type": "line",
+      "key": "tools",
+      "label_ja": "工具器具備品",
+      "label_en": "Tools, furniture and fixtures",
+      "accounts": [
+        "1540"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "tools_ad",
+      "label_ja": "減価償却累計額",
+      "label_en": "Accumulated depreciation",
+      "accounts": [
+        "1545"
+      ],
+      "side": "debit",
+      "deduction": true
+    },
+    {
+      "type": "line",
+      "key": "land",
+      "label_ja": "土地",
+      "label_en": "Land",
+      "accounts": [
+        "1550"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "subtotal",
+      "key": "ppe",
+      "label_ja": "有形固定資産合計",
+      "label_en": "Total property, plant and equipment",
+      "terms": [
+        {
+          "key": "buildings",
+          "sign": 1
+        },
+        {
+          "key": "buildings_ad",
+          "sign": 1
+        },
+        {
+          "key": "machinery",
+          "sign": 1
+        },
+        {
+          "key": "machinery_ad",
+          "sign": 1
+        },
+        {
+          "key": "vehicles",
+          "sign": 1
+        },
+        {
+          "key": "vehicles_ad",
+          "sign": 1
+        },
+        {
+          "key": "tools",
+          "sign": 1
+        },
+        {
+          "key": "tools_ad",
+          "sign": 1
+        },
+        {
+          "key": "land",
+          "sign": 1
+        }
+      ],
+      "level": 2
+    },
+    {
+      "type": "heading",
+      "label_ja": "無形固定資産",
+      "label_en": "Intangible assets",
+      "level": 2
+    },
+    {
+      "type": "line",
+      "key": "software",
+      "label_ja": "ソフトウエア",
+      "label_en": "Software",
+      "accounts": [
+        "1560"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "subtotal",
+      "key": "intangibles",
+      "label_ja": "無形固定資産合計",
+      "label_en": "Total intangible assets",
+      "terms": [
+        {
+          "key": "software",
+          "sign": 1
+        }
+      ],
+      "level": 2
+    },
+    {
+      "type": "heading",
+      "label_ja": "投資その他の資産",
+      "label_en": "Investments and other assets",
+      "level": 2
+    },
+    {
+      "type": "line",
+      "key": "inv_sec",
+      "label_ja": "投資有価証券",
+      "label_en": "Investment securities",
+      "accounts": [
+        "1620"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "lt_loans",
+      "label_ja": "長期貸付金",
+      "label_en": "Long-term loans receivable",
+      "accounts": [
+        "1610"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "line",
+      "key": "allowance_nc",
+      "label_ja": "貸倒引当金",
+      "label_en": "Allowance for doubtful accounts",
+      "accounts": [
+        "1640"
+      ],
+      "side": "debit",
+      "deduction": true
+    },
+    {
+      "type": "line",
+      "key": "guarantee_paid",
+      "label_ja": "差入保証金",
+      "label_en": "Guarantee deposits paid",
+      "accounts": [
+        "1630"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "subtotal",
+      "key": "investments",
+      "label_ja": "投資その他の資産合計",
+      "label_en": "Total investments and other assets",
+      "terms": [
+        {
+          "key": "inv_sec",
+          "sign": 1
+        },
+        {
+          "key": "lt_loans",
+          "sign": 1
+        },
+        {
+          "key": "allowance_nc",
+          "sign": 1
+        },
+        {
+          "key": "guarantee_paid",
+          "sign": 1
+        }
+      ],
+      "level": 2
+    },
+    {
+      "type": "subtotal",
+      "key": "non_current_assets",
+      "label_ja": "固定資産合計",
+      "label_en": "Total non-current assets",
+      "terms": [
+        {
+          "key": "ppe",
+          "sign": 1
+        },
+        {
+          "key": "intangibles",
+          "sign": 1
+        },
+        {
+          "key": "investments",
+          "sign": 1
+        }
+      ],
+      "level": 1
+    },
+    {
+      "type": "subtotal",
+      "key": "total_assets",
+      "label_ja": "資産合計",
+      "label_en": "Total assets",
+      "terms": [
+        {
+          "key": "current_assets",
+          "sign": 1
+        },
+        {
+          "key": "non_current_assets",
+          "sign": 1
+        }
+      ],
+      "level": 0
+    },
+    {
+      "type": "heading",
+      "label_ja": "負債の部",
+      "label_en": "Liabilities",
+      "level": 0
+    },
+    {
+      "type": "heading",
+      "label_ja": "流動負債",
+      "label_en": "Current liabilities",
+      "level": 1
+    },
+    {
+      "type": "line",
+      "key": "ap",
+      "label_ja": "買掛金",
+      "label_en": "Accounts payable",
+      "accounts": [
+        "2110"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "np",
+      "label_ja": "支払手形",
+      "label_en": "Notes payable",
+      "accounts": [
+        "2120"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "st_borrow",
+      "label_ja": "短期借入金",
+      "label_en": "Short-term borrowings",
+      "accounts": [
+        "2130"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "other_pay",
+      "label_ja": "未払金",
+      "label_en": "Other payables",
+      "accounts": [
+        "2140"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "accrued",
+      "label_ja": "未払費用",
+      "label_en": "Accrued expenses",
+      "accounts": [
+        "2150"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "ct_payable",
+      "label_ja": "未払消費税等",
+      "label_en": "Consumption tax payable",
+      "accounts": [
+        "2190"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "it_payable",
+      "label_ja": "未払法人税等",
+      "label_en": "Income taxes payable",
+      "accounts": [
+        "2200"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "advances",
+      "label_ja": "前受金",
+      "label_en": "Advances received",
+      "accounts": [
+        "2160"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "deposits",
+      "label_ja": "預り金",
+      "label_en": "Deposits received",
+      "accounts": [
+        "2170"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "suspense_output",
+      "label_ja": "仮受消費税",
+      "label_en": "Output tax",
+      "accounts": [
+        "2180"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "subtotal",
+      "key": "current_liabilities",
+      "label_ja": "流動負債合計",
+      "label_en": "Total current liabilities",
+      "terms": [
+        {
+          "key": "ap",
+          "sign": 1
+        },
+        {
+          "key": "np",
+          "sign": 1
+        },
+        {
+          "key": "st_borrow",
+          "sign": 1
+        },
+        {
+          "key": "other_pay",
+          "sign": 1
+        },
+        {
+          "key": "accrued",
+          "sign": 1
+        },
+        {
+          "key": "ct_payable",
+          "sign": 1
+        },
+        {
+          "key": "it_payable",
+          "sign": 1
+        },
+        {
+          "key": "advances",
+          "sign": 1
+        },
+        {
+          "key": "deposits",
+          "sign": 1
+        },
+        {
+          "key": "suspense_output",
+          "sign": 1
+        }
+      ],
+      "level": 1
+    },
+    {
+      "type": "heading",
+      "label_ja": "固定負債",
+      "label_en": "Non-current liabilities",
+      "level": 1
+    },
+    {
+      "type": "line",
+      "key": "lt_borrow",
+      "label_ja": "長期借入金",
+      "label_en": "Long-term borrowings",
+      "accounts": [
+        "2510"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "guarantee_recv",
+      "label_ja": "預り保証金",
+      "label_en": "Guarantee deposits received",
+      "accounts": [
+        "2520"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "subtotal",
+      "key": "non_current_liabilities",
+      "label_ja": "固定負債合計",
+      "label_en": "Total non-current liabilities",
+      "terms": [
+        {
+          "key": "lt_borrow",
+          "sign": 1
+        },
+        {
+          "key": "guarantee_recv",
+          "sign": 1
+        }
+      ],
+      "level": 1
+    },
+    {
+      "type": "subtotal",
+      "key": "total_liabilities",
+      "label_ja": "負債合計",
+      "label_en": "Total liabilities",
+      "terms": [
+        {
+          "key": "current_liabilities",
+          "sign": 1
+        },
+        {
+          "key": "non_current_liabilities",
+          "sign": 1
+        }
+      ],
+      "level": 0
+    },
+    {
+      "type": "heading",
+      "label_ja": "純資産の部",
+      "label_en": "Net assets",
+      "level": 0
+    },
+    {
+      "type": "heading",
+      "label_ja": "株主資本",
+      "label_en": "Shareholders' equity",
+      "level": 1
+    },
+    {
+      "type": "line",
+      "key": "capital",
+      "label_ja": "資本金",
+      "label_en": "Share capital",
+      "accounts": [
+        "3110"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "capital_reserve",
+      "label_ja": "資本剰余金",
+      "label_en": "Capital surplus",
+      "accounts": [
+        "3210"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "legal_re",
+      "label_ja": "利益準備金",
+      "label_en": "Legal retained earnings",
+      "accounts": [
+        "3310"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "re_bf",
+      "label_ja": "繰越利益剰余金",
+      "label_en": "Retained earnings brought forward",
+      "accounts": [
+        "3320"
+      ],
+      "side": "credit",
+      "receives_net_income": true
+    },
+    {
+      "type": "subtotal",
+      "key": "retained_earnings",
+      "label_ja": "利益剰余金合計",
+      "label_en": "Total retained earnings",
+      "terms": [
+        {
+          "key": "legal_re",
+          "sign": 1
+        },
+        {
+          "key": "re_bf",
+          "sign": 1
+        }
+      ],
+      "level": 2
+    },
+    {
+      "type": "subtotal",
+      "key": "equity",
+      "label_ja": "株主資本合計",
+      "label_en": "Total shareholders' equity",
+      "terms": [
+        {
+          "key": "capital",
+          "sign": 1
+        },
+        {
+          "key": "capital_reserve",
+          "sign": 1
+        },
+        {
+          "key": "retained_earnings",
+          "sign": 1
+        }
+      ],
+      "level": 1
+    },
+    {
+      "type": "subtotal",
+      "key": "net_assets",
+      "label_ja": "純資産合計",
+      "label_en": "Total net assets",
+      "terms": [
+        {
+          "key": "equity",
+          "sign": 1
+        }
+      ],
+      "level": 0
+    },
+    {
+      "type": "subtotal",
+      "key": "total_liabilities_and_net_assets",
+      "label_ja": "負債純資産合計",
+      "label_en": "Total liabilities and net assets",
+      "terms": [
+        {
+          "key": "total_liabilities",
+          "sign": 1
+        },
+        {
+          "key": "net_assets",
+          "sign": 1
+        }
+      ],
+      "level": 0
+    }
+  ],
+  "income_statement": [
+    {
+      "type": "line",
+      "key": "sales",
+      "label_ja": "売上高",
+      "label_en": "Net sales",
+      "accounts": [
+        "4110",
+        "4120"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "cogs",
+      "label_ja": "売上原価",
+      "label_en": "Cost of sales",
+      "accounts": [
+        "5110"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "subtotal",
+      "key": "gross_profit",
+      "label_ja": "売上総利益",
+      "label_en": "Gross profit",
+      "terms": [
+        {
+          "key": "sales",
+          "sign": 1
+        },
+        {
+          "key": "cogs",
+          "sign": -1
+        }
+      ],
+      "level": 1
+    },
+    {
+      "type": "line",
+      "key": "sga",
+      "label_ja": "販売費及び一般管理費",
+      "label_en": "Selling, general and administrative expenses",
+      "accounts": [
+        "6110",
+        "6120",
+        "6130",
+        "6140",
+        "6150",
+        "6160",
+        "6170",
+        "6180",
+        "6190",
+        "6200",
+        "6210",
+        "6220",
+        "6230",
+        "6240",
+        "6250",
+        "6260",
+        "6270",
+        "6290"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "subtotal",
+      "key": "operating_income",
+      "label_ja": "営業利益",
+      "label_en": "Operating income",
+      "terms": [
+        {
+          "key": "gross_profit",
+          "sign": 1
+        },
+        {
+          "key": "sga",
+          "sign": -1
+        }
+      ],
+      "level": 1
+    },
+    {
+      "type": "line",
+      "key": "non_op_income",
+      "label_ja": "営業外収益",
+      "label_en": "Non-operating income",
+      "accounts": [
+        "7110",
+        "7120",
+        "7130",
+        "7140"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "non_op_expenses",
+      "label_ja": "営業外費用",
+      "label_en": "Non-operating expenses",
+      "accounts": [
+        "7210",
+        "7220"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "subtotal",
+      "key": "ordinary_income",
+      "label_ja": "経常利益",
+      "label_en": "Ordinary profit",
+      "terms": [
+        {
+          "key": "operating_income",
+          "sign": 1
+        },
+        {
+          "key": "non_op_income",
+          "sign": 1
+        },
+        {
+          "key": "non_op_expenses",
+          "sign": -1
+        }
+      ],
+      "level": 1
+    },
+    {
+      "type": "line",
+      "key": "extraordinary_income",
+      "label_ja": "特別利益",
+      "label_en": "Extraordinary income",
+      "accounts": [
+        "8110"
+      ],
+      "side": "credit"
+    },
+    {
+      "type": "line",
+      "key": "extraordinary_losses",
+      "label_ja": "特別損失",
+      "label_en": "Extraordinary losses",
+      "accounts": [
+        "8210"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "subtotal",
+      "key": "pre_tax_income",
+      "label_ja": "税引前当期純利益",
+      "label_en": "Income before income taxes",
+      "terms": [
+        {
+          "key": "ordinary_income",
+          "sign": 1
+        },
+        {
+          "key": "extraordinary_income",
+          "sign": 1
+        },
+        {
+          "key": "extraordinary_losses",
+          "sign": -1
+        }
+      ],
+      "level": 1
+    },
+    {
+      "type": "line",
+      "key": "income_taxes",
+      "label_ja": "法人税、住民税及び事業税",
+      "label_en": "Income taxes",
+      "accounts": [
+        "8310"
+      ],
+      "side": "debit"
+    },
+    {
+      "type": "subtotal",
+      "key": "net_income",
+      "label_ja": "当期純利益",
+      "label_en": "Net income",
+      "terms": [
+        {
+          "key": "pre_tax_income",
+          "sign": 1
+        },
+        {
+          "key": "income_taxes",
+          "sign": -1
+        }
+      ],
+      "level": 0
+    }
+  ],
+  "net_income_key": "net_income",
+  "total_assets_key": "total_assets",
+  "total_liabilities_and_net_assets_key": "total_liabilities_and_net_assets"
+}

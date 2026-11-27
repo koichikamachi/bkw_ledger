@@ -1,0 +1,165 @@
+{
+  "description": "bkw_ledger の標準のキャッシュ・フロー計算書の様式（直接法）。連結キャッシュ・フロー計算書等の作成基準の様式に倣う。金額は入金を正、出金を負とする。movable_lines は利息・配当の区分の設定（作成基準 第二の二の3）で置き場所が変わる行。",
+  "operating_before_subtotal": [
+    {
+      "key": "operating_receipts",
+      "label_ja": "営業収入",
+      "label_en": "Operating receipts"
+    },
+    {
+      "key": "payments_for_purchases",
+      "label_ja": "原材料又は商品の仕入れによる支出",
+      "label_en": "Payments for purchases of raw materials and merchandise"
+    },
+    {
+      "key": "payments_for_personnel",
+      "label_ja": "人件費の支出",
+      "label_en": "Payments for personnel expenses"
+    },
+    {
+      "key": "other_operating_payments",
+      "label_ja": "その他の営業支出",
+      "label_en": "Other operating payments"
+    },
+    {
+      "key": "other_operating_receipts",
+      "label_ja": "その他の営業収入",
+      "label_en": "Other operating receipts"
+    }
+  ],
+  "operating_after_subtotal": [
+    {
+      "key": "income_taxes_paid",
+      "label_ja": "法人税等の支払額",
+      "label_en": "Income taxes paid"
+    },
+    {
+      "key": "income_taxes_refunded",
+      "label_ja": "法人税等の還付額",
+      "label_en": "Income taxes refunded"
+    },
+    {
+      "key": "consumption_tax_refunded",
+      "label_ja": "消費税等の還付額",
+      "label_en": "Consumption taxes refunded"
+    }
+  ],
+  "investing": [
+    {
+      "key": "purchase_of_property",
+      "label_ja": "有形固定資産の取得による支出",
+      "label_en": "Purchase of property, plant and equipment"
+    },
+    {
+      "key": "sale_of_property",
+      "label_ja": "有形固定資産の売却による収入",
+      "label_en": "Proceeds from sale of property, plant and equipment"
+    },
+    {
+      "key": "purchase_of_intangibles",
+      "label_ja": "無形固定資産の取得による支出",
+      "label_en": "Purchase of intangible assets"
+    },
+    {
+      "key": "sale_of_intangibles",
+      "label_ja": "無形固定資産の売却による収入",
+      "label_en": "Proceeds from sale of intangible assets"
+    },
+    {
+      "key": "purchase_of_investment_securities",
+      "label_ja": "投資有価証券の取得による支出",
+      "label_en": "Purchase of investment securities"
+    },
+    {
+      "key": "sale_of_investment_securities",
+      "label_ja": "投資有価証券の売却による収入",
+      "label_en": "Proceeds from sale of investment securities"
+    },
+    {
+      "key": "loans_made",
+      "label_ja": "貸付けによる支出",
+      "label_en": "Loans made"
+    },
+    {
+      "key": "collection_of_loans",
+      "label_ja": "貸付金の回収による収入",
+      "label_en": "Collection of loans"
+    },
+    {
+      "key": "other_investing_payments",
+      "label_ja": "その他の投資支出",
+      "label_en": "Other investing payments"
+    },
+    {
+      "key": "other_investing_receipts",
+      "label_ja": "その他の投資収入",
+      "label_en": "Other investing receipts"
+    }
+  ],
+  "financing": [
+    {
+      "key": "short_term_borrowings",
+      "label_ja": "短期借入れによる収入",
+      "label_en": "Proceeds from short-term borrowings"
+    },
+    {
+      "key": "repayment_of_short_term_borrowings",
+      "label_ja": "短期借入金の返済による支出",
+      "label_en": "Repayment of short-term borrowings"
+    },
+    {
+      "key": "long_term_borrowings",
+      "label_ja": "長期借入れによる収入",
+      "label_en": "Proceeds from long-term borrowings"
+    },
+    {
+      "key": "repayment_of_long_term_borrowings",
+      "label_ja": "長期借入金の返済による支出",
+      "label_en": "Repayment of long-term borrowings"
+    },
+    {
+      "key": "proceeds_from_issuance_of_shares",
+      "label_ja": "株式の発行による収入",
+      "label_en": "Proceeds from issuance of shares"
+    },
+    {
+      "key": "other_financing_payments",
+      "label_ja": "その他の財務支出",
+      "label_en": "Other financing payments"
+    },
+    {
+      "key": "other_financing_receipts",
+      "label_ja": "その他の財務収入",
+      "label_en": "Other financing receipts"
+    }
+  ],
+  "movable_lines": [
+    {
+      "key": "interest_and_dividends_received",
+      "label_ja": "利息及び配当金の受取額",
+      "label_en": "Interest and dividends received"
+    },
+    {
+      "key": "interest_paid",
+      "label_ja": "利息の支払額",
+      "label_en": "Interest paid"
+    },
+    {
+      "key": "dividends_paid",
+      "label_ja": "配当金の支払額",
+      "label_en": "Dividends paid"
+    }
+  ],
+  "placement": {
+    "OPERATING": {
+      "interest_and_dividends_received": "operating_after_subtotal",
+      "interest_paid": "operating_after_subtotal",
+      "dividends_paid": "financing"
+    },
+    "INVESTING_AND_FINANCING": {
+      "interest_and_dividends_received": "investing",
+      "interest_paid": "financing",
+      "dividends_paid": "financing"
+    }
+  }
+}

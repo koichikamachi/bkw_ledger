@@ -1,0 +1,103 @@
+import json
+def L(key,ja,en,accounts,side=None,**kw):
+    d={"type":"line","key":key,"label_ja":ja,"label_en":en,"accounts":accounts}
+    if side: d["side"]=side
+    d.update(kw); return d
+def H(ja,en,level=1): return {"type":"heading","label_ja":ja,"label_en":en,"level":level}
+def T(key,ja,en,terms,level=1): return {"type":"subtotal","key":key,"label_ja":ja,"label_en":en,"terms":terms,"level":level}
+P=lambda *k:[{"key":x,"sign":1} for x in k]
+bs=[
+H("資産の部","Assets",0),
+H("流動資産","Current assets",1),
+L("cash","現金及び預金","Cash and deposits",["1110","1120","1130","1140"],"debit"),
+L("ar","売掛金","Accounts receivable",["1210"],"debit"),
+L("nr","受取手形","Notes receivable",["1220"],"debit"),
+L("allowance","貸倒引当金","Allowance for doubtful accounts",["1230"],"debit",deduction=True),
+L("merch","商品","Merchandise",["1310"],"debit"),
+L("prepaid","前払費用","Prepaid expenses",["1410"],"debit"),
+L("other_rec","未収入金","Other receivables",["1420"],"debit"),
+L("ct_refund","未収還付消費税等","Consumption tax refund receivable",["1450"],"debit"),
+L("it_refund","未収還付法人税等","Income taxes refund receivable",["1470"],"debit"),
+L("suspense_tax","仮払消費税等・仮払法人税等","Suspense tax payments",["1430","1440","1460"],"debit"),
+T("current_assets","流動資産合計","Total current assets",P("cash","ar","nr","allowance","merch","prepaid","other_rec","ct_refund","it_refund","suspense_tax")),
+H("固定資産","Non-current assets",1),
+H("有形固定資産","Property, plant and equipment",2),
+L("buildings","建物","Buildings",["1510"],"debit"),
+L("buildings_ad","減価償却累計額","Accumulated depreciation",["1515"],"debit",deduction=True),
+L("machinery","機械装置","Machinery and equipment",["1520"],"debit"),
+L("machinery_ad","減価償却累計額","Accumulated depreciation",["1525"],"debit",deduction=True),
+L("vehicles","車両運搬具","Vehicles",["1530"],"debit"),
+L("vehicles_ad","減価償却累計額","Accumulated depreciation",["1535"],"debit",deduction=True),
+L("tools","工具器具備品","Tools, furniture and fixtures",["1540"],"debit"),
+L("tools_ad","減価償却累計額","Accumulated depreciation",["1545"],"debit",deduction=True),
+L("land","土地","Land",["1550"],"debit"),
+T("ppe","有形固定資産合計","Total property, plant and equipment",P("buildings","buildings_ad","machinery","machinery_ad","vehicles","vehicles_ad","tools","tools_ad","land"),2),
+H("無形固定資産","Intangible assets",2),
+L("software","ソフトウエア","Software",["1560"],"debit"),
+T("intangibles","無形固定資産合計","Total intangible assets",P("software"),2),
+H("投資その他の資産","Investments and other assets",2),
+L("inv_sec","投資有価証券","Investment securities",["1620"],"debit"),
+L("lt_loans","長期貸付金","Long-term loans receivable",["1610"],"debit"),
+L("allowance_nc","貸倒引当金","Allowance for doubtful accounts",["1640"],"debit",deduction=True),
+L("guarantee_paid","差入保証金","Guarantee deposits paid",["1630"],"debit"),
+T("investments","投資その他の資産合計","Total investments and other assets",P("inv_sec","lt_loans","allowance_nc","guarantee_paid"),2),
+T("non_current_assets","固定資産合計","Total non-current assets",P("ppe","intangibles","investments")),
+T("total_assets","資産合計","Total assets",P("current_assets","non_current_assets"),0),
+H("負債の部","Liabilities",0),
+H("流動負債","Current liabilities",1),
+L("ap","買掛金","Accounts payable",["2110"],"credit"),
+L("np","支払手形","Notes payable",["2120"],"credit"),
+L("st_borrow","短期借入金","Short-term borrowings",["2130"],"credit"),
+L("other_pay","未払金","Other payables",["2140"],"credit"),
+L("accrued","未払費用","Accrued expenses",["2150"],"credit"),
+L("ct_payable","未払消費税等","Consumption tax payable",["2190"],"credit"),
+L("it_payable","未払法人税等","Income taxes payable",["2200"],"credit"),
+L("advances","前受金","Advances received",["2160"],"credit"),
+L("deposits","預り金","Deposits received",["2170"],"credit"),
+L("suspense_output","仮受消費税","Output tax",["2180"],"credit"),
+T("current_liabilities","流動負債合計","Total current liabilities",P("ap","np","st_borrow","other_pay","accrued","ct_payable","it_payable","advances","deposits","suspense_output")),
+H("固定負債","Non-current liabilities",1),
+L("lt_borrow","長期借入金","Long-term borrowings",["2510"],"credit"),
+L("guarantee_recv","預り保証金","Guarantee deposits received",["2520"],"credit"),
+T("non_current_liabilities","固定負債合計","Total non-current liabilities",P("lt_borrow","guarantee_recv")),
+T("total_liabilities","負債合計","Total liabilities",P("current_liabilities","non_current_liabilities"),0),
+H("純資産の部","Net assets",0),
+H("株主資本","Shareholders' equity",1),
+L("capital","資本金","Share capital",["3110"],"credit"),
+L("capital_reserve","資本剰余金","Capital surplus",["3210"],"credit"),
+L("legal_re","利益準備金","Legal retained earnings",["3310"],"credit"),
+L("re_bf","繰越利益剰余金","Retained earnings brought forward",["3320"],"credit",receives_net_income=True),
+T("retained_earnings","利益剰余金合計","Total retained earnings",P("legal_re","re_bf"),2),
+T("equity","株主資本合計","Total shareholders' equity",P("capital","capital_reserve","retained_earnings")),
+T("net_assets","純資産合計","Total net assets",P("equity"),0),
+T("total_liabilities_and_net_assets","負債純資産合計","Total liabilities and net assets",P("total_liabilities","net_assets"),0),
+]
+M=lambda k:{"key":k,"sign":-1}
+is_=[
+L("sales","売上高","Net sales",["4110","4120"],"credit"),
+L("cogs","売上原価","Cost of sales",["5110"],"debit"),
+T("gross_profit","売上総利益","Gross profit",P("sales")+[M("cogs")]),
+L("sga","販売費及び一般管理費","Selling, general and administrative expenses",["6110","6120","6130","6140","6150","6160","6170","6180","6190","6200","6210","6220","6230","6240","6250","6260","6270","6290"],"debit"),
+T("operating_income","営業利益","Operating income",P("gross_profit")+[M("sga")]),
+L("non_op_income","営業外収益","Non-operating income",["7110","7120","7130","7140"],"credit"),
+L("non_op_expenses","営業外費用","Non-operating expenses",["7210","7220"],"debit"),
+T("ordinary_income","経常利益","Ordinary profit",P("operating_income","non_op_income")+[M("non_op_expenses")]),
+L("extraordinary_income","特別利益","Extraordinary income",["8110"],"credit"),
+L("extraordinary_losses","特別損失","Extraordinary losses",["8210"],"debit"),
+T("pre_tax_income","税引前当期純利益","Income before income taxes",P("ordinary_income","extraordinary_income")+[M("extraordinary_losses")]),
+L("income_taxes","法人税、住民税及び事業税","Income taxes",["8310"],"debit"),
+T("net_income","当期純利益","Net income",P("pre_tax_income")+[M("income_taxes")],0),
+]
+layout={"description":"bkw_ledger の標準の様式。区分は会社計算規則に沿う。side は表示の向き（debit：借方残高を正、credit：貸方残高を正）。subtotal の terms は行の key と符号。","balance_sheet":bs,"income_statement":is_,"net_income_key":"net_income","total_assets_key":"total_assets","total_liabilities_and_net_assets_key":"total_liabilities_and_net_assets"}
+json.dump(layout,open("bkw_ledger/data/statement_layout_jp.json","w",encoding="utf-8"),ensure_ascii=False,indent=2)
+def C(key,ja,en): return {"key":key,"label_ja":ja,"label_en":en}
+cf={"description":"bkw_ledger の標準のキャッシュ・フロー計算書の様式（直接法）。連結キャッシュ・フロー計算書等の作成基準の様式に倣う。金額は入金を正、出金を負とする。movable_lines は利息・配当の区分の設定（作成基準 第二の二の3）で置き場所が変わる行。",
+"operating_before_subtotal":[C("operating_receipts","営業収入","Operating receipts"),C("payments_for_purchases","原材料又は商品の仕入れによる支出","Payments for purchases of raw materials and merchandise"),C("payments_for_personnel","人件費の支出","Payments for personnel expenses"),C("other_operating_payments","その他の営業支出","Other operating payments"),C("other_operating_receipts","その他の営業収入","Other operating receipts")],
+"operating_after_subtotal":[C("income_taxes_paid","法人税等の支払額","Income taxes paid"),C("income_taxes_refunded","法人税等の還付額","Income taxes refunded"),C("consumption_tax_refunded","消費税等の還付額","Consumption taxes refunded")],
+"investing":[C("purchase_of_property","有形固定資産の取得による支出","Purchase of property, plant and equipment"),C("sale_of_property","有形固定資産の売却による収入","Proceeds from sale of property, plant and equipment"),C("purchase_of_intangibles","無形固定資産の取得による支出","Purchase of intangible assets"),C("sale_of_intangibles","無形固定資産の売却による収入","Proceeds from sale of intangible assets"),C("purchase_of_investment_securities","投資有価証券の取得による支出","Purchase of investment securities"),C("sale_of_investment_securities","投資有価証券の売却による収入","Proceeds from sale of investment securities"),C("loans_made","貸付けによる支出","Loans made"),C("collection_of_loans","貸付金の回収による収入","Collection of loans"),C("other_investing_payments","その他の投資支出","Other investing payments"),C("other_investing_receipts","その他の投資収入","Other investing receipts")],
+"financing":[C("short_term_borrowings","短期借入れによる収入","Proceeds from short-term borrowings"),C("repayment_of_short_term_borrowings","短期借入金の返済による支出","Repayment of short-term borrowings"),C("long_term_borrowings","長期借入れによる収入","Proceeds from long-term borrowings"),C("repayment_of_long_term_borrowings","長期借入金の返済による支出","Repayment of long-term borrowings"),C("proceeds_from_issuance_of_shares","株式の発行による収入","Proceeds from issuance of shares"),C("other_financing_payments","その他の財務支出","Other financing payments"),C("other_financing_receipts","その他の財務収入","Other financing receipts")],
+"movable_lines":[C("interest_and_dividends_received","利息及び配当金の受取額","Interest and dividends received"),C("interest_paid","利息の支払額","Interest paid"),C("dividends_paid","配当金の支払額","Dividends paid")],
+"placement":{"OPERATING":{"interest_and_dividends_received":"operating_after_subtotal","interest_paid":"operating_after_subtotal","dividends_paid":"financing"},
+"INVESTING_AND_FINANCING":{"interest_and_dividends_received":"investing","interest_paid":"financing","dividends_paid":"financing"}}}
+json.dump(cf,open("bkw_ledger/data/cash_flow_layout_jp.json","w",encoding="utf-8"),ensure_ascii=False,indent=2)
+print("ok")

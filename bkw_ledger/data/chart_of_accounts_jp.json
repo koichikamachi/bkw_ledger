@@ -1,0 +1,827 @@
+{
+  "description": "bkw_ledger の標準の勘定科目表。日本の中小企業で一般に使われる科目名を参考にした。公的な標準の科目表はない。",
+  "accounts": [
+    {
+      "code": "1110",
+      "name_ja": "現金",
+      "name_en": "Cash",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "is_cash_and_deposits": true
+    },
+    {
+      "code": "1120",
+      "name_ja": "普通預金",
+      "name_en": "Savings deposits",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "is_cash_and_deposits": true
+    },
+    {
+      "code": "1130",
+      "name_ja": "当座預金",
+      "name_en": "Checking accounts",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "is_cash_and_deposits": true
+    },
+    {
+      "code": "1140",
+      "name_ja": "定期預金",
+      "name_en": "Time deposits",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_investing_receipts",
+        "on_payment": "other_investing_payments"
+      }
+    },
+    {
+      "code": "1210",
+      "name_ja": "売掛金",
+      "name_en": "Accounts receivable",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "1220",
+      "name_ja": "受取手形",
+      "name_en": "Notes receivable",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "1230",
+      "name_ja": "貸倒引当金",
+      "name_en": "Allowance for doubtful accounts",
+      "account_type": "ASSET",
+      "normal_balance": "CREDIT",
+      "contra_of": [
+        "1210",
+        "1220"
+      ]
+    },
+    {
+      "code": "1310",
+      "name_ja": "商品",
+      "name_en": "Merchandise",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "payments_for_purchases"
+      }
+    },
+    {
+      "code": "1410",
+      "name_ja": "前払費用",
+      "name_en": "Prepaid expenses",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "1420",
+      "name_ja": "未収入金",
+      "name_en": "Other receivables",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "1430",
+      "name_ja": "仮払消費税",
+      "name_en": "Input tax",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "1440",
+      "name_ja": "仮払消費税等（中間納付）",
+      "name_en": "Interim consumption tax payments",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      },
+      "sub_accounts": [
+        "国税",
+        "地方消費税"
+      ]
+    },
+    {
+      "code": "1450",
+      "name_ja": "未収還付消費税等",
+      "name_en": "Consumption tax refund receivable",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "consumption_tax_refunded",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "1460",
+      "name_ja": "仮払法人税等",
+      "name_en": "Interim income tax payments",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "income_taxes_refunded",
+        "on_payment": "income_taxes_paid"
+      }
+    },
+    {
+      "code": "1470",
+      "name_ja": "未収還付法人税等",
+      "name_en": "Income taxes refund receivable",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "income_taxes_refunded",
+        "on_payment": "income_taxes_paid"
+      }
+    },
+    {
+      "code": "1510",
+      "name_ja": "建物",
+      "name_en": "Buildings",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "sale_of_property",
+        "on_payment": "purchase_of_property"
+      }
+    },
+    {
+      "code": "1515",
+      "name_ja": "建物減価償却累計額",
+      "name_en": "Accumulated depreciation - buildings",
+      "account_type": "ASSET",
+      "normal_balance": "CREDIT",
+      "contra_of": [
+        "1510"
+      ]
+    },
+    {
+      "code": "1520",
+      "name_ja": "機械装置",
+      "name_en": "Machinery and equipment",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "sale_of_property",
+        "on_payment": "purchase_of_property"
+      }
+    },
+    {
+      "code": "1525",
+      "name_ja": "機械装置減価償却累計額",
+      "name_en": "Accumulated depreciation - machinery and equipment",
+      "account_type": "ASSET",
+      "normal_balance": "CREDIT",
+      "contra_of": [
+        "1520"
+      ]
+    },
+    {
+      "code": "1530",
+      "name_ja": "車両運搬具",
+      "name_en": "Vehicles",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "sale_of_property",
+        "on_payment": "purchase_of_property"
+      }
+    },
+    {
+      "code": "1535",
+      "name_ja": "車両運搬具減価償却累計額",
+      "name_en": "Accumulated depreciation - vehicles",
+      "account_type": "ASSET",
+      "normal_balance": "CREDIT",
+      "contra_of": [
+        "1530"
+      ]
+    },
+    {
+      "code": "1540",
+      "name_ja": "工具器具備品",
+      "name_en": "Tools, furniture and fixtures",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "sale_of_property",
+        "on_payment": "purchase_of_property"
+      }
+    },
+    {
+      "code": "1545",
+      "name_ja": "工具器具備品減価償却累計額",
+      "name_en": "Accumulated depreciation - tools, furniture and fixtures",
+      "account_type": "ASSET",
+      "normal_balance": "CREDIT",
+      "contra_of": [
+        "1540"
+      ]
+    },
+    {
+      "code": "1550",
+      "name_ja": "土地",
+      "name_en": "Land",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "sale_of_property",
+        "on_payment": "purchase_of_property"
+      }
+    },
+    {
+      "code": "1560",
+      "name_ja": "ソフトウエア",
+      "name_en": "Software",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "sale_of_intangibles",
+        "on_payment": "purchase_of_intangibles"
+      }
+    },
+    {
+      "code": "1610",
+      "name_ja": "長期貸付金",
+      "name_en": "Long-term loans receivable",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "collection_of_loans",
+        "on_payment": "loans_made"
+      }
+    },
+    {
+      "code": "1620",
+      "name_ja": "投資有価証券",
+      "name_en": "Investment securities",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "sale_of_investment_securities",
+        "on_payment": "purchase_of_investment_securities"
+      }
+    },
+    {
+      "code": "1640",
+      "name_ja": "貸倒引当金（投資その他の資産）",
+      "name_en": "Allowance for doubtful accounts - non-current",
+      "account_type": "ASSET",
+      "normal_balance": "CREDIT",
+      "contra_of": [
+        "1610"
+      ]
+    },
+    {
+      "code": "1630",
+      "name_ja": "差入保証金",
+      "name_en": "Guarantee deposits paid",
+      "account_type": "ASSET",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_investing_receipts",
+        "on_payment": "other_investing_payments"
+      }
+    },
+    {
+      "code": "2110",
+      "name_ja": "買掛金",
+      "name_en": "Accounts payable",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "payments_for_purchases"
+      }
+    },
+    {
+      "code": "2120",
+      "name_ja": "支払手形",
+      "name_en": "Notes payable",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "payments_for_purchases"
+      }
+    },
+    {
+      "code": "2130",
+      "name_ja": "短期借入金",
+      "name_en": "Short-term borrowings",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "short_term_borrowings",
+        "on_payment": "repayment_of_short_term_borrowings"
+      }
+    },
+    {
+      "code": "2140",
+      "name_ja": "未払金",
+      "name_en": "Other payables",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "2150",
+      "name_ja": "未払費用",
+      "name_en": "Accrued expenses",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "2160",
+      "name_ja": "前受金",
+      "name_en": "Advances received",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "2170",
+      "name_ja": "預り金",
+      "name_en": "Deposits received",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "2180",
+      "name_ja": "仮受消費税",
+      "name_en": "Output tax",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "2190",
+      "name_ja": "未払消費税等",
+      "name_en": "Consumption tax payable",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "2200",
+      "name_ja": "未払法人税等",
+      "name_en": "Income taxes payable",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "income_taxes_refunded",
+        "on_payment": "income_taxes_paid"
+      }
+    },
+    {
+      "code": "2510",
+      "name_ja": "長期借入金",
+      "name_en": "Long-term borrowings",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "long_term_borrowings",
+        "on_payment": "repayment_of_long_term_borrowings"
+      }
+    },
+    {
+      "code": "2520",
+      "name_ja": "預り保証金",
+      "name_en": "Guarantee deposits received",
+      "account_type": "LIABILITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "3110",
+      "name_ja": "資本金",
+      "name_en": "Share capital",
+      "account_type": "EQUITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "proceeds_from_issuance_of_shares",
+        "on_payment": "other_financing_payments"
+      }
+    },
+    {
+      "code": "3210",
+      "name_ja": "資本準備金",
+      "name_en": "Capital reserve",
+      "account_type": "EQUITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "proceeds_from_issuance_of_shares",
+        "on_payment": "other_financing_payments"
+      }
+    },
+    {
+      "code": "3310",
+      "name_ja": "利益準備金",
+      "name_en": "Legal retained earnings",
+      "account_type": "EQUITY",
+      "normal_balance": "CREDIT"
+    },
+    {
+      "code": "3320",
+      "name_ja": "繰越利益剰余金",
+      "name_en": "Retained earnings brought forward",
+      "account_type": "EQUITY",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": null,
+        "on_payment": "dividends_paid"
+      }
+    },
+    {
+      "code": "3900",
+      "name_ja": "損益",
+      "name_en": "Income summary",
+      "account_type": "INCOME_SUMMARY",
+      "normal_balance": "CREDIT"
+    },
+    {
+      "code": "4110",
+      "name_ja": "売上高",
+      "name_en": "Sales",
+      "account_type": "INCOME",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "4120",
+      "name_ja": "賃貸収入",
+      "name_en": "Rental income",
+      "account_type": "INCOME",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "7110",
+      "name_ja": "受取利息",
+      "name_en": "Interest income",
+      "account_type": "INCOME",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "interest_and_dividends_received",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "7120",
+      "name_ja": "受取配当金",
+      "name_en": "Dividend income",
+      "account_type": "INCOME",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "interest_and_dividends_received",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "7130",
+      "name_ja": "雑収入",
+      "name_en": "Miscellaneous income",
+      "account_type": "INCOME",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "7140",
+      "name_ja": "償却債権取立益",
+      "name_en": "Recovery of written-off receivables",
+      "account_type": "INCOME",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "8110",
+      "name_ja": "固定資産売却益",
+      "name_en": "Gain on sale of non-current assets",
+      "account_type": "INCOME",
+      "normal_balance": "CREDIT",
+      "default_cash_flow_line": {
+        "on_receipt": "sale_of_property",
+        "on_payment": "purchase_of_property"
+      }
+    },
+    {
+      "code": "5110",
+      "name_ja": "仕入高",
+      "name_en": "Purchases",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "payments_for_purchases"
+      }
+    },
+    {
+      "code": "6110",
+      "name_ja": "役員報酬",
+      "name_en": "Directors' compensation",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "payments_for_personnel"
+      }
+    },
+    {
+      "code": "6120",
+      "name_ja": "給料手当",
+      "name_en": "Salaries and wages",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "payments_for_personnel"
+      }
+    },
+    {
+      "code": "6130",
+      "name_ja": "法定福利費",
+      "name_en": "Statutory welfare expenses",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "payments_for_personnel"
+      }
+    },
+    {
+      "code": "6140",
+      "name_ja": "地代家賃",
+      "name_en": "Rent expense",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6150",
+      "name_ja": "水道光熱費",
+      "name_en": "Utilities expense",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6160",
+      "name_ja": "消耗品費",
+      "name_en": "Supplies expense",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6170",
+      "name_ja": "旅費交通費",
+      "name_en": "Travel and transportation expense",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6180",
+      "name_ja": "通信費",
+      "name_en": "Communication expense",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6190",
+      "name_ja": "支払手数料",
+      "name_en": "Fees and commissions",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6200",
+      "name_ja": "修繕費",
+      "name_en": "Repairs and maintenance",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6210",
+      "name_ja": "保険料",
+      "name_en": "Insurance expense",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6220",
+      "name_ja": "租税公課",
+      "name_en": "Taxes and dues",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6230",
+      "name_ja": "租税公課（控除対象外消費税）",
+      "name_en": "Non-deductible consumption tax",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6240",
+      "name_ja": "減価償却費",
+      "name_en": "Depreciation",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT"
+    },
+    {
+      "code": "6250",
+      "name_ja": "貸倒引当金繰入額",
+      "name_en": "Provision for doubtful accounts",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT"
+    },
+    {
+      "code": "6260",
+      "name_ja": "管理費",
+      "name_en": "Property management fees",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "6270",
+      "name_ja": "貸倒損失",
+      "name_en": "Bad debt losses",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT"
+    },
+    {
+      "code": "6290",
+      "name_ja": "雑費",
+      "name_en": "Miscellaneous expenses",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "7210",
+      "name_ja": "支払利息",
+      "name_en": "Interest expense",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "interest_paid"
+      }
+    },
+    {
+      "code": "7220",
+      "name_ja": "雑損失",
+      "name_en": "Miscellaneous losses",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "other_operating_receipts",
+        "on_payment": "other_operating_payments"
+      }
+    },
+    {
+      "code": "8210",
+      "name_ja": "固定資産売却損",
+      "name_en": "Loss on sale of non-current assets",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "sale_of_property",
+        "on_payment": "purchase_of_property"
+      }
+    },
+    {
+      "code": "8310",
+      "name_ja": "法人税、住民税及び事業税",
+      "name_en": "Income taxes",
+      "account_type": "EXPENSE",
+      "normal_balance": "DEBIT",
+      "default_cash_flow_line": {
+        "on_receipt": "income_taxes_refunded",
+        "on_payment": "income_taxes_paid"
+      }
+    }
+  ],
+  "account_roles": {
+    "income_summary": "3900",
+    "retained_earnings_brought_forward": "3320",
+    "input_tax": "1430",
+    "output_tax": "2180",
+    "interim_consumption_tax_payments": "1440",
+    "consumption_tax_payable": "2190",
+    "consumption_tax_refund_receivable": "1450",
+    "non_deductible_consumption_tax": "6230",
+    "miscellaneous_income": "7130",
+    "miscellaneous_loss": "7220",
+    "income_taxes": "8310",
+    "interim_income_tax_payments": "1460",
+    "income_taxes_payable": "2200",
+    "income_taxes_refund_receivable": "1470"
+  }
+}
