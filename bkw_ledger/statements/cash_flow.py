@@ -118,6 +118,12 @@ def _line_key_for(book, entry: JournalEntry, cash_line) -> str:
 
 def build_cash_flow_statement(book, fiscal_year, layout=None, month: int | None = None) -> CashFlowStatement:
     """キャッシュ・フロー計算書を作る。month を指定すると、その月だけの計算書になる。
+
+    プログラマー向け（For programmers）
+      使い方：build_cash_flow_statement(book, fy)。operating・investing・financing が各活動の合計、
+      opening_cash・closing_cash が期首・期末の現預金。月ごとの資金繰りを見るときは month=1〜12 で呼ぶ。
+      現預金の行の相手科目から区分を決める。区分が決まらない仕訳（現預金どうしの振替とほかの取引を
+      一つにした仕訳など）があると CashFlowClassificationError で止まり、どの仕訳かを示す。
     
     法律上の根拠（Legal basis）
       根拠：連結キャッシュ・フロー計算書等の作成基準（第二の二の3 利息・配当の区分、第三 表示方法・直接法、第四の1 資金の範囲と貸借対照表の科目との内訳の注記。2026-11-27 に金融庁の原文で確かめた）

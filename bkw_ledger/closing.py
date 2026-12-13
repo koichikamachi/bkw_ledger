@@ -24,7 +24,7 @@ from .book import (
     STEP_SETTLE_CONSUMPTION_TAX,
     STEP_TRANSFER_NET_INCOME,
 )
-from .consumption_tax import ConsumptionTaxResult, compute_consumption_tax, settlement_entry
+from .consumption_tax import ConsumptionTaxResult, compute_consumption_tax, settlement_entry, warn_if_beyond_verified_laws
 from .errors import FiscalYearStateError, InvalidEntryError
 from .journal import EntryKind, JournalEntry, JournalLine, TaxCategory
 from .periods import FiscalYearStatus
@@ -42,7 +42,7 @@ def _require_status(book, fy, *allowed: FiscalYearStatus) -> None:
         raise FiscalYearStateError(f"この手順は年度の状態が {names} のときだけ行える（いまは {book.status(fy).value}）")
 
 
-def settle_consumption_tax(book, fy) -> ConsumptionTaxResult:
+def settle_consumption_tax(book, fy, warn: bool = True) -> ConsumptionTaxResult:
     """手順2 消費税の確定。結果を返す。
     
     法律上の根拠（Legal basis）
@@ -58,6 +58,8 @@ def settle_consumption_tax(book, fy) -> ConsumptionTaxResult:
     result = replace(result, entry_id=posted.entry_id if posted else None)
     book._tax_results[fy] = result
     book._status[fy] = FiscalYearStatus.CONSUMPTION_TAX_SETTLED
+    if warn:  # 帳簿を確定の後の状態にしてから知らせる（知らせを例外にする設定でも、帳簿は半端にならない）
+        warn_if_beyond_verified_laws(result)
     return result
 
 
@@ -257,14 +259,24 @@ def close_fiscal_year(
     _require_status(book, fy, FiscalYearStatus.OPEN)
     if book.next_fiscal_year(fy) is None:
         raise FiscalYearStateError("翌年度が帳簿に加えられていない。先に add_fiscal_year で加える")
-    book.post_adjusting_entries(fy, adjusting_entries)
-    result = None
-    if fy.consumption_tax_settings.settled_by_ledger:
-        result = settle_consumption_tax(book, fy)
-        if after_consumption_tax is not None:
-            book.post_adjusting_entries(fy, after_consumption_tax(result) or ())
-    accrue_income_taxes(book, fy, income_tax_calculator)
-    close_income_and_expenses(book, fy)
-    transfer_net_income(book, fy)
-    carry_forward_balances(book, fy)
+    if income_tax_calculator is None:
+        raise InvalidEntryError("法人税等の計算の式（income_tax_calculator）を渡す")
+    adjusting_entries = list(adjusting_entries)
+    snapshot = book._snapshot()
+    try:
+        book.post_adjusting_entries(fy, adjusting_entries)
+        result = None
+        if fy.consumption_tax_settings.settled_by_ledger:
+            result = settle_consumption_tax(book, fy, warn=False)
+            if after_consumption_tax is not None:
+                book.post_adjusting_entries(fy, after_consumption_tax(result) or ())
+        accrue_income_taxes(book, fy, income_tax_calculator)
+        close_income_and_expenses(book, fy)
+        transfer_net_income(book, fy)
+        carry_forward_balances(book, fy)
+    except BaseException:
+        book._restore(snapshot)  # 途中で止まったら、呼ぶ前の帳簿に戻す（決算整理仕訳も残さない）
+        raise
+    if result is not None:  # 決算をすべて終えてから知らせる
+        warn_if_beyond_verified_laws(result)
     return result

@@ -89,6 +89,10 @@ class BalanceSheet:
 def build_balance_sheet(trial_balance: TrialBalance, layout) -> BalanceSheet:
     """貸借対照表を作る。
 
+    プログラマー向け（For programmers）
+      使い方：build_balance_sheet(build_trial_balance(book, fy, TrialBalanceStage.POST_CLOSING), standard_statement_layout())
+      資産合計と負債純資産合計が合わなければ LayoutError で止まる（様式を自分で作ったときに起こりうる）。
+
     損益振替後の試算表（POST_CLOSING）から作るのが本来の形。年度の途中（月次）や決算整理後の試算表から
     作るときは、その時点までの当期純利益を、様式で receives_net_income とした行（繰越利益剰余金）に加えて示す（第7-2節）。
     
@@ -135,6 +139,14 @@ class IncomeStatement:
 
 def build_income_statement(trial_balance: TrialBalance, layout) -> IncomeStatement:
     """損益計算書を作る（決算整理後の試算表から作る。第7-2節）。
+
+    プログラマー向け（For programmers）
+      使い方：build_income_statement(build_trial_balance(book, fy, TrialBalanceStage.ADJUSTED), standard_statement_layout())
+      net_income が当期純利益。amount("operating_income") のように、様式の行の key で金額を引ける
+      （標準の様式の key：sales・cogs・gross_profit・sga・operating_income・non_op_income・non_op_expenses・
+      ordinary_income・extraordinary_income・extraordinary_losses・pre_tax_income・income_taxes・net_income）。
+      to_rows() は様式の行の順の辞書の並び。年度ごとの to_rows() は同じ順に並ぶので、zip で横に並べれば
+      長期計画の年度比較の表になる。
     
     法律上の根拠（Legal basis）
       根拠：会社計算規則88条〜94条（損益計算書の区分。93条 法人税等の表示）

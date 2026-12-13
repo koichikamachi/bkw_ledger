@@ -78,7 +78,22 @@ class InputTaxEvidence(str, Enum):
 
 @dataclass(frozen=True)
 class JournalLine:
-    """仕訳の行。借方・貸方はどちらか一方だけに金額を書く（符号で表さない）。"""
+    """仕訳の行。借方・貸方はどちらか一方だけに金額を書く（符号で表さない）。
+
+    プログラマー向け（For programmers）
+      金額は円の整数（int）で書く。float は受け付けない。どの欄を書くかは、行の種類で決まる：
+        - 現預金・売掛金・買掛金・借入金・資本金などの行：account と debit か credit だけ
+          （固定資産・土地の取得や売却の行は別。下に書いた）
+        - 課税売上の本体の行と仮受消費税の行：tax_category=TAXABLE, tax_transaction=SALE, tax_rate=10（または8）
+        - 課税仕入の本体の行と仮払消費税の行：上の三つ（tax_transaction は PURCHASE）に加え、purchase_use
+          （個別対応方式の用途）と input_tax_evidence（適格請求書の有無）
+        - 給料・減価償却費・法人税等など消費税の対象外（不課税）の費用・収益の行：tax_category=OUT_OF_SCOPE
+        - 受取利息・住宅の家賃など非課税の売上の行：tax_category=EXEMPT, tax_transaction=SALE（課税売上割合の
+          分母に入るので、OUT_OF_SCOPE にすると割合が狂う）。支払利息は非課税の仕入だが、控除の計算には関わらない
+      本体の行と消費税の行には同じ消費税の欄を書く（よく使う組を dict にして ** で渡すと書きやすい）。
+      固定資産・土地の取得や売却の行にも消費税の欄を書く。書かないと消費税の計算から漏れ、部品は気づけない。
+      ほかの欄（経過措置・帳簿積上げ・キャッシュ・フロー計算書の行の指定など）は docs/functions_ja.md を見る。
+    """
 
     account: str
     debit: int = 0
@@ -139,7 +154,19 @@ class JournalLine:
 
 @dataclass(frozen=True)
 class JournalEntry:
-    """仕訳。仕訳番号は記帳のときに帳簿が付ける。"""
+    """仕訳。仕訳番号は記帳のときに帳簿が付ける。
+
+    プログラマー向け（For programmers）
+      一つの取引を、日付・仕訳の行の並び・摘要で表す。作っただけでは帳簿に入らない。Book.post で記帳する。
+      最小の例（預金に 110 万円の売上。税抜 100 万円、消費税 10 万円）：
+          SALE = dict(tax_category=TaxCategory.TAXABLE, tax_transaction=TaxTransactionType.SALE, tax_rate=10)
+          JournalEntry(date(2027, 5, 1), (
+              JournalLine("1120", debit=1_100_000),              # 普通預金
+              JournalLine("4110", credit=1_000_000, **SALE),     # 売上高
+              JournalLine("2180", credit=100_000, **SALE),       # 仮受消費税
+          ), "売上")
+      source_reference には、アプリの伝票番号などを入れておくと、後で突き合わせやすい（"bkw_ledger." で始まる値は使えない）。
+    """
 
     date: _dt.date
     lines: tuple[JournalLine, ...]

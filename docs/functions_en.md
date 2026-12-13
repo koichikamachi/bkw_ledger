@@ -1,8 +1,8 @@
 # bkw_ledger function reference
 
-Version: 0.9.0 (2026-11-27)
+Version: 0.9.1 (2026-12-13)
 
-This is the English translation of the Japanese reference (`functions_ja.md`). If the two differ, the Japanese one is authoritative. The reference is written for both software engineers and accountants. Section 1 fixes the names and terms, section 2 explains each function (what it does, when to use it, its legal basis, and whether it follows the general rule or an exception), section 3 shows usage by scene, and section 4 lists the errors and how to fix them. "Spec section x" refers to the design document `spec_ja.md` in this folder (Japanese only).
+This is the English translation of the Japanese reference (`functions_ja.md`). If the two differ, the Japanese one is authoritative. The reference is written for both software engineers and accountants. bkw_ledger is a library for programmers who build applications that handle the accounts of Japanese companies: the application turns transactions into journal entries, and the library posts them, settles consumption tax, closes the year and produces the statements (see the README for the division of work). Section 1 fixes the names and terms, section 2 explains each function (what it does, when to use it, its legal basis, and whether it follows the general rule or an exception), section 3 shows usage by scene, and section 4 lists the errors and how to fix them. "Spec section x" refers to the design document `spec_ja.md` in this folder (Japanese only).
 
 Japanese tax terms are given in Japanese in brackets the first time they appear, so that readers can look them up in the National Tax Agency (NTA) materials.
 
@@ -291,7 +291,7 @@ Public names in the code that are not in the table of spec section 2-2.
 | Name | What it is |
 |---|---|
 | `compute_consumption_tax(book, fiscal_year)` | Computes consumption tax without changing the book |
-| Fields of `ConsumptionTaxResult` | `tax_base_by_rate` tax base, `output_tax` tax on the tax base, `input_tax_on_purchases` (C_p), `input_tax_on_purchase_refunds` (C_r), `taxable_sales_ratio`, `annualized_taxable_sales`, `applied_credit_method`, `signed_deductible_input_tax` (D_s), `deductible_input_tax` (D), `excess_input_tax_adjustment`, `sales_refund_tax`, `bad_debt_tax`, `bad_debt_recovery_tax`, `net_tax` [差引税額], `local_tax` [譲渡割額], `annual_tax` (P), `output_tax_balance` (O), `input_tax_balance` (I), `interim_payments` (M), `national_tax_due` and `local_tax_due` amounts payable, `non_deductible_consumption_tax` (N), `miscellaneous_amount` (R), `legal_basis`, `entry_id` |
+| Fields of `ConsumptionTaxResult` | `tax_base_by_rate` tax base, `output_tax` tax on the tax base, `input_tax_on_purchases` (C_p), `input_tax_on_purchase_refunds` (C_r), `taxable_sales_ratio`, `annualized_taxable_sales`, `applied_credit_method`, `signed_deductible_input_tax` (D_s), `deductible_input_tax` (D), `excess_input_tax_adjustment`, `sales_refund_tax`, `bad_debt_tax`, `bad_debt_recovery_tax`, `net_tax` [差引税額], `local_tax` [譲渡割額], `annual_tax` (P), `output_tax_balance` (O), `input_tax_balance` (I), `interim_payments` (M), `national_tax_due` and `local_tax_due` amounts payable, `non_deductible_consumption_tax` (N), `miscellaneous_amount` (R), `legal_basis`, `entry_id`, `laws_verified_as_of` (the date the table used was checked against the law), `beyond_verified_laws` (whether the year ends after that date; added in 0.9.1) |
 | `allowed_tax_rates(day)`, `national_rate(rate, day)`, `local_tax_ratio(day)`, `rounding_rules(day)`, `transitional_ratio(day)` | Look up the rate table (JSON) by date (`transitional_ratio` is the transitional credit ratio, looked up by the date of the purchase) |
 | `standard_chart_of_accounts()`, `standard_account_roles()`, `ChartOfAccounts.from_json(path)` | Standard chart, standard roles, your own chart |
 | `standard_statement_layout()`, `standard_cash_flow_layout()`, `StatementLayout`, `CashFlowLayout` | Standard layouts |
@@ -307,6 +307,9 @@ Public names in the code that are not in the table of spec section 2-2.
 | `IncomeStatement.net_income`, `IncomeStatement.amount(key)`, `BalanceSheet.total_assets` | Statement fields |
 | Cash flow line keys (`operating_receipts`, `sale_of_property`, ...) | The `key`s in `bkw_ledger/data/cash_flow_layout_jp.json`; used in `cash_flow_line` and in the chart's `default_cash_flow_line` |
 | Dict keys of `to_rows()` (`account`, `name`, `debit_balance`, `credit_balance`, ...) | Column names when tabulating |
+| `use_consumption_tax_rate_table(path)`, `reset_consumption_tax_rate_table()`, `consumption_tax_rate_table_info()` | Swap the rate table, go back to the standard table, show the table in use and the date its figures were checked (section 2-7; added in 0.9.1) |
+| `UnverifiedLawPeriodWarning` | Notice when consumption tax is settled for a year ending after the date the laws were checked (section 2-7; added in 0.9.1) |
+| `__all__` | The list of public names (added in 0.9.1). `from bkw_ledger import *` imports only these |
 
 ---
 
@@ -413,6 +416,7 @@ Steps: 1 adjusting entries → 2 consumption tax settlement → 3 adjusting entr
 
 #### `compute_consumption_tax(book, fiscal_year)` → `ConsumptionTaxResult`
 - What it does: computes consumption tax without changing the book (to see the result before settling). If called before the previous year is closed, the two-year rule of the proportional method is not checked (it is checked again at settlement)
+- It does not issue `UnverifiedLawPeriodWarning`. Check `beyond_verified_laws` on the result to see whether the year ends after the date the laws were checked
 - Legal basis: same as `settle_consumption_tax`. By step, as in the table
 
 #### `Book.accrue_income_taxes(fiscal_year, income_tax_calculator)` → amount of income taxes
@@ -430,6 +434,8 @@ Steps: 1 adjusting entries → 2 consumption tax settlement → 3 adjusting entr
 
 #### `Book.close_fiscal_year(fiscal_year, adjusting_entries=(), income_tax_calculator=None, after_consumption_tax=None)`
 - What it does: runs steps 1 to 7 at once. If `after_consumption_tax` is a function that receives the consumption tax result and returns adjusting entries, they are posted in step 3 (deferred consumption tax)
+- When it stops (from 0.9.1): a prior year not closed, no next year, or no `income_tax_calculator` is checked before anything is posted. If a later step stops, the book is restored to its state before the call and the exception is raised. Fix the cause and call it the same way again (adjusting entries are not posted twice)
+- Notice: for a year ending after the date the laws were checked, `UnverifiedLawPeriodWarning` is issued after the whole closing is done (section 2-7)
 - Legal basis: that of each step. By step
 
 #### `Book.undo_closing_step(fiscal_year)`
@@ -461,6 +467,26 @@ Steps: 1 adjusting entries → 2 consumption tax settlement → 3 adjusting entr
 #### `list_deemed_input_tax(book, fiscal_year)`
 - What it does: lists the lines with `deemed_input_tax` as (entry number, input tax line amount, that amount × 78/100 truncated [same for the reduced rate], `deemed_input_tax`), sorted by the difference of the last two, largest first. It helps a person find typing errors (e.g. 62,400 for 6,240). The library does not stop (rounding is the user's choice, so the library does not decide where an error begins; decided 2026-11-26)
 - When: in accumulation years, before settlement
+- Legal basis: none in law. Not applicable
+
+### 2-7. Rate table and the date the laws were checked
+
+#### `use_consumption_tax_rate_table(path)`, `reset_consumption_tax_rate_table()`
+- What it does: replaces the consumption tax rate table with a JSON file prepared by the user, or goes back to the standard table. The table is checked when loaded, and the checked contents are kept in memory (later edits or deletion of the file, or a change of working directory, do not affect the calculation)
+- When: a rate, transitional ratio or rounding unit has been amended and no new version of the library is out yet. Copy the standard table, edit the copy and load it; the files inside the installed package stay untouched (steps in `maintenance_ja.md`, Japanese)
+- When it stops: missing file, not UTF-8 JSON (UTF-8 with a BOM is read), missing top-level keys or row fields (value fields, `valid_from`, `valid_to`), values that are not integers or out of range (a negative numerator or one larger than its denominator, a denominator or rounding unit of zero or less, a ratio outside 0 to 100), dates not in the form YYYY-MM-DD, overlapping periods, gaps between periods. It raises `ConsumptionTaxError` and keeps the table in use. It does not check that the figures follow the law
+- Scope: the whole Python process (every `Book`). This is an exception to the rule that only `Book` methods change a book. Do not swap tables while another thread is calculating. Posting checks (such as the start date of the transitional measure) apply to entries posted after the swap; entries already posted are not re-checked
+- Tables that change within a fiscal year: rates, the local consumption tax ratio and rounding are taken from the row for the last day of the year. If the rows for the first and the last day of the year have different values (including a rate that ends within the year), settlement of that year stops with `ConsumptionTaxError`. It does not stop when rows are split without changing the values, when a new rate starts within the year, or when the table itself starts within the year (years spanning 2019-10-01 with the standard table). Transitional ratios are looked up by purchase date and may change within a year
+- Legal basis: none in law (the basis of each figure is written in the `source` of each row of the table). Not applicable
+
+#### `consumption_tax_rate_table_info()` → dict
+- What it does: returns the path of the table in use (`path`), whether it is the standard table (`is_standard`) and the date its figures were checked against the law (`laws_verified_as_of`)
+- Legal basis: none in law. Not applicable
+
+#### `UnverifiedLawPeriodWarning`
+- What it is: a notice issued with `warnings` when consumption tax is settled for a fiscal year ending after the table's `laws_verified_as_of` (2026-11-27 for the standard table). The calculation goes on. It is issued after the settlement entry is posted (after the whole closing in `close_fiscal_year`), so the book is never left half done even when warnings are turned into errors. The message is the same for each checked date, so with Python's default settings it is shown once per calling location
+- Per result: `beyond_verified_laws` (true if the year ends after the checked date) and `laws_verified_as_of` of `ConsumptionTaxResult`
+- How to read it: in forecasting applications it is normal. It means "computed with the law as checked on that date; later amendments are not included". To silence it: `warnings.filterwarnings("ignore", category=UnverifiedLawPeriodWarning)`
 - Legal basis: none in law. Not applicable
 
 ---
@@ -585,6 +611,14 @@ Build `JournalEntry` objects, pass them to `post`, and receive trial balances an
 ### 3-10. As the book layer of a forecasting system
 `examples/invest_app/` follows the structure of spec section 1-5-3 (assumptions → schedules → entry generation → runner → analysis): it buys a business building and land and sells them in year 3. `python -m examples.invest_app` prints the results by year with NPV and IRR. The test `tests/test_example_invest_app.py` compares them with hand calculations.
 
+### 3-11. When tax law or accounting standards change
+`maintenance_ja.md` (Japanese) lists, for each kind of amendment, where to make the change (table fields, functions, constants), how to swap the rate table without editing the library, and how to add tests when the code has to change. When only the table changes:
+
+```python
+use_consumption_tax_rate_table("config/my_consumption_tax_rates.json")   # a copy of the standard table, edited
+print(consumption_tax_rate_table_info())                                  # check that the swap took effect
+```
+
 ---
 
 ## 4. When it stops
@@ -594,6 +628,6 @@ Build `JournalEntry` objects, pass them to `post`, and receive trial balances an
 | `UnbalancedEntryError` | Total debits differ from total credits | Fix the amounts. Decide on which line any rounding difference goes and pass integers |
 | `InvalidEntryError` | A field breaks a rule (negative or non-integer amount, missing sub-account, missing or extra consumption tax fields, evidence differing between an input tax line and its body line, a transaction type on the wrong side in an ordinary entry, `REVERSAL` passed to `post`, date rules of years, a reversal across years with a different input tax method) | Fix the field named in the message. For a reversal across years, post a purchase refund entry instead |
 | `FiscalYearStateError` | An entry or step that does not fit the year's status (closed year, consumption tax lines after settlement, income or expense lines after income tax accrual, wrong order of steps, closing not from the oldest year, next year missing), or posted entries that do not fit new consumption tax settings | Reverse to go back a status, or fix the order of steps. When a settings change stops, reverse the listed entries first |
-| `ConsumptionTaxError` | Book in thousands of yen, `settled_by_ledger=False`, opening balances in the consumption tax accounts, a year migrated mid-year, missing purchase use under the itemized method, a negative total by transaction type, a negative numerator or a denominator of zero or less in the taxable sales ratio, the two-year rule of the proportional method | Look at the entry numbers in the message. For a year migrated mid-year, set `settled_by_ledger=False` |
+| `ConsumptionTaxError` | Book in thousands of yen, `settled_by_ledger=False`, opening balances in the consumption tax accounts, a year migrated mid-year, missing purchase use under the itemized method, a negative total by transaction type, a negative numerator or a denominator of zero or less in the taxable sales ratio, the two-year rule of the proportional method, a rate table that changes within the year. When loading a rate table (`use_consumption_tax_rate_table`): a missing file or a malformed table | Look at the entry numbers in the message. For a year migrated mid-year, set `settled_by_ledger=False`. For a table, fix the field named in the message |
 | `CashFlowClassificationError` | Sundries or no counter account, an account without defaults, a line not in the layout, an entry with cash on both sides plus other lines | Write `cash_flow_line` on the cash line, or add defaults to the chart |
 | `LayoutError` | An account not mapped or mapped twice, wrong subtotal definitions | Fix the layout (JSON) |

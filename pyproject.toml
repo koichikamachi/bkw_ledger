@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bkw_ledger"
-version = "0.9.0"
+version = "0.9.1"
 description = "Double-entry bookkeeping components with Japanese consumption tax settlement and year-end closing"
 readme = "README.md"
 license = "MIT"
@@ -29,3 +29,6 @@ bkw_ledger = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# 将来の年度を計算するテストが多いので、法令を確かめた時点より後の年度の知らせはテストの出力に出さない
+# （知らせそのものは tests/test_h_rate_table.py で確かめる）
+filterwarnings = ["ignore::bkw_ledger.consumption_tax.UnverifiedLawPeriodWarning"]

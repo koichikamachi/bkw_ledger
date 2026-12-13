@@ -159,6 +159,12 @@ def build_trial_balance(book, fiscal_year, stage: TrialBalanceStage = TrialBalan
 
     stage：段階。month：年度の何番目の月の末日までか（None なら年度の末日まで）。
     by：None（科目ごと）・"sub_account"（補助科目ごと）・"department"（部門ごと。部門を書いていない行は「部門なし」）。
+
+    プログラマー向け（For programmers）
+      stage は、決算整理前（UNADJUSTED）・決算整理後（ADJUSTED）・損益振替後（POST_CLOSING）から選ぶ。
+      損益計算書は ADJUSTED から、貸借対照表は POST_CLOSING から作る。
+      返した試算表の to_rows() で、科目ごとの借方合計・貸方合計・借方残高・貸方残高を辞書の並びで取り出せる
+      （画面の表や pandas に渡しやすい）。balance_of(科目コード) で一つの科目の残高を引ける。
     
     法律上の根拠（Legal basis）
       根拠：法令の定めなし（簿記の手続）

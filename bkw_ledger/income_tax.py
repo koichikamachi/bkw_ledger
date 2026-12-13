@@ -17,7 +17,16 @@ from typing import Protocol
 
 
 class IncomeTaxCalculator(Protocol):
-    """法人税等の計算の式の型。受け取るもの：帳簿・年度・税引前当期純利益。返すもの：法人税等の額（円）。"""
+    """法人税等の計算の式の型。受け取るもの：帳簿・年度・税引前当期純利益。返すもの：法人税等の額（円）。
+
+    プログラマー向け（For programmers）
+      標準の FlatRateIncomeTaxCalculator は「税引前当期純利益 × 税率」の簡易な式で、申告書の税額とは一致しない。
+      欠損金の繰越控除、中小法人の軽減税率、均等割などが要るアプリは、同じ形の関数を自分で書いて
+      close_fiscal_year の income_tax_calculator に渡す。部品は calculator(book, fiscal_year, 税引前当期純利益) と呼ぶ。例：
+          def my_tax(book, fiscal_year, pre_tax_income: int) -> int:
+              taxable = max(0, pre_tax_income - usable_loss_carryforward)   # 欠損金はアプリが持つ
+              return taxable * 30 // 100
+    """
 
     def __call__(self, book, fiscal_year, pre_tax_income: int) -> int: ...
 

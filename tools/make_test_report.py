@@ -24,6 +24,7 @@ KINDS = {
     "test_f_scenario.py": "F 場面を通して",
     "test_g_compare_abacus.py": "G ほかの部品と比べる",
     "test_example_invest_app.py": "F 例：投資の意思決定のアプリ",
+    "test_h_rate_table.py": "H 税率の表の差し替えと、法令を確かめた時点",
 }
 
 

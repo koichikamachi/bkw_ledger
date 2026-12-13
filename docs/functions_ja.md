@@ -1,8 +1,8 @@
 # bkw_ledger 関数集
 
-版：0.9.0（2026-11-27）
+版：0.9.1（2026-12-13）
 
-この関数集は、システムエンジニアと会計専門家の両方が読むことを前提にしている。第1節の凡例で名前と語を決め、第2節で関数ごとに「何をするか・いつ使うか・法律上の根拠と本則・例外」を示し、第3節で場面ごとの使い方を、第4節で止まったときの直し方を示す。文中の「仕様 第x節」は、仕様書（`spec_ja.md`。このリポジトリの docs/ に置く）の節を指す。
+この関数集は、システムエンジニアと会計専門家の両方が読むことを前提にしている。bkw_ledger は、日本の会社の会計を扱うアプリを作るプログラマーのための部品で、アプリは取引を仕訳にして渡し、部品が記帳・消費税の確定・決算・財務諸表を受け持つ（分担は README）。第1節の凡例で名前と語を決め、第2節で関数ごとに「何をするか・いつ使うか・法律上の根拠と本則・例外」を示し、第3節で場面ごとの使い方を、第4節で止まったときの直し方を示す。文中の「仕様 第x節」は、仕様書（`spec_ja.md`。このリポジトリの docs/ に置く）の節を指す。
 
 ---
 
@@ -290,7 +290,7 @@
 | 名前 | 何か |
 |---|---|
 | `compute_consumption_tax(book, fiscal_year)` | 帳簿を変えずに消費税を計算する |
-| `ConsumptionTaxResult` の欄 | `tax_base_by_rate` 課税標準額、`output_tax` 課税標準額に対する消費税額、`input_tax_on_purchases`（C_p）、`input_tax_on_purchase_refunds`（C_r）、`taxable_sales_ratio` 課税売上割合、`annualized_taxable_sales` 年換算した課税売上高、`applied_credit_method`、`signed_deductible_input_tax`（D_s）、`deductible_input_tax`（D）、`excess_input_tax_adjustment` 控除過大調整税額、`sales_refund_tax`、`bad_debt_tax`、`bad_debt_recovery_tax`、`net_tax` 差引税額、`local_tax` 譲渡割額、`annual_tax`（P）、`output_tax_balance`（O）、`input_tax_balance`（I）、`interim_payments`（M）、`national_tax_due`・`local_tax_due` 納める額、`non_deductible_consumption_tax`（N）、`miscellaneous_amount`（R）、`legal_basis`、`entry_id` |
+| `ConsumptionTaxResult` の欄 | `tax_base_by_rate` 課税標準額、`output_tax` 課税標準額に対する消費税額、`input_tax_on_purchases`（C_p）、`input_tax_on_purchase_refunds`（C_r）、`taxable_sales_ratio` 課税売上割合、`annualized_taxable_sales` 年換算した課税売上高、`applied_credit_method`、`signed_deductible_input_tax`（D_s）、`deductible_input_tax`（D）、`excess_input_tax_adjustment` 控除過大調整税額、`sales_refund_tax`、`bad_debt_tax`、`bad_debt_recovery_tax`、`net_tax` 差引税額、`local_tax` 譲渡割額、`annual_tax`（P）、`output_tax_balance`（O）、`input_tax_balance`（I）、`interim_payments`（M）、`national_tax_due`・`local_tax_due` 納める額、`non_deductible_consumption_tax`（N）、`miscellaneous_amount`（R）、`legal_basis`、`entry_id`、`laws_verified_as_of`（計算に使った表の、法令を確かめた日）・`beyond_verified_laws`（年度の末日がその日より後か。0.9.1 で加えた） |
 | `allowed_tax_rates(day)`・`national_rate(rate, day)`・`local_tax_ratio(day)`・`rounding_rules(day)`・`transitional_ratio(day)` | 税率の表（JSON）を日付で引く（`transitional_ratio` は経過措置の割合。課税仕入れを行った日で引く） |
 | `standard_chart_of_accounts()`・`standard_account_roles()`・`ChartOfAccounts.from_json(path)` | 標準の科目表・決算に要る科目の指定・自分の科目表 |
 | `standard_statement_layout()`・`standard_cash_flow_layout()`・`StatementLayout`・`CashFlowLayout` | 標準の様式 |
@@ -306,6 +306,9 @@
 | `IncomeStatement.net_income`・`IncomeStatement.amount(key)`・`BalanceSheet.total_assets` | 財務諸表の欄 |
 | キャッシュ・フロー計算書の行のキー（`operating_receipts`・`sale_of_property` など） | `bkw_ledger/data/cash_flow_layout_jp.json` の `key`。`cash_flow_line` と科目表の `default_cash_flow_line` に書く |
 | `to_rows()` の辞書の鍵（`account`・`name`・`debit_balance`・`credit_balance` など） | 試算表・財務諸表を表にするときの列の名前 |
+| `use_consumption_tax_rate_table(path)`・`reset_consumption_tax_rate_table()`・`consumption_tax_rate_table_info()` | 税率の表の差し替え・標準の表に戻す・いま使っている表の場所と確かめた日（第2-7節。0.9.1 で加えた） |
+| `UnverifiedLawPeriodWarning` | 法令を確かめた時点より後に終わる年度の消費税を確定したときの知らせ（第2-7節。0.9.1 で加えた） |
+| `__all__` | 公開の名前の一覧（0.9.1 で置いた）。`from bkw_ledger import *` はこの名前だけを取り込む |
 
 ---
 
@@ -412,6 +415,7 @@
 
 #### `compute_consumption_tax(book, fiscal_year)` → `ConsumptionTaxResult`
 - 何をするか：帳簿を変えずに、消費税の計算だけを行う（確定の前に結果を見たいとき）。前の年度を締める前に呼ぶと、一括比例配分方式の2年の決まりは記録がないので調べない（確定のときに調べ直す）
+- `UnverifiedLawPeriodWarning` は出さない。法令を確かめた日より後に終わる年度かどうかは、結果の `beyond_verified_laws` で見る
 - 法律上の根拠：`settle_consumption_tax` と同じ（下の表）　本則・例外：手順ごとに下の表に書く
 
 #### `Book.accrue_income_taxes(fiscal_year, income_tax_calculator)` → 法人税等の額
@@ -429,6 +433,8 @@
 
 #### `Book.close_fiscal_year(fiscal_year, adjusting_entries=(), income_tax_calculator=None, after_consumption_tax=None)`
 - 何をするか：手順1〜7を一度に行う。`after_consumption_tax` に、消費税の計算の結果を受け取って決算整理仕訳の並びを返す関数を渡すと、手順3で記帳する（繰延消費税額等）
+- 途中で止まったとき（0.9.1 から）：前年度を締めていない・翌年度がない・`income_tax_calculator` がない、は何も記帳する前に調べて止まる。それより後の手順で止まったときも、帳簿を呼ぶ前の状態に戻してから例外を返す。直して同じ呼び方でやり直せる（決算整理仕訳も二重にならない）
+- 知らせ：法令を確かめた時点より後に終わる年度では、決算をすべて終えた後に `UnverifiedLawPeriodWarning` を出す（第2-7節）
 - 法律上の根拠：各手順の根拠による（上の各項）　本則・例外：手順ごと
 
 #### `Book.undo_closing_step(fiscal_year)`
@@ -460,6 +466,26 @@
 #### `list_deemed_input_tax(book, fiscal_year)`
 - 何をするか：`deemed_input_tax` を書いた行を、（仕訳番号、仮払消費税の行の額、その額 × 78/100〔軽減も同じ〕の切捨て、`deemed_input_tax`）の組で、後の二つの差の大きい順に並べる。打ち間違い（例：6,240 を 62,400）を人が見つけるための一覧。部品は止めない（端数の処理は使う側が選べるので、どこからが誤りかを部品は決めない。2026-11-26 に決めた）
 - いつ使うか：積上げ計算の年度で、消費税の確定の前
+- 法律上の根拠：法令の定めなし　本則・例外：区別なし
+
+### 2-7. 税率の表と、法令を確かめた時点
+
+#### `use_consumption_tax_rate_table(path)`・`reset_consumption_tax_rate_table()`
+- 何をするか：消費税の税率の表を、使う側が用意した JSON ファイルに差し替える／標準の表に戻す。読み込むときに表を検査し、検査した中身を覚えて使う（後でファイルを書き換えたり消したり、作業フォルダを変えたりしても、計算は変わらない）
+- いつ使うか：税率・経過措置の割合・端数の単位などが改正されたのに、部品の新しい版がまだ出ていないとき。標準の表を写して直したものを読み込ませれば、部品の中のファイルを書き換えずに済む（手順は `maintenance_ja.md`）
+- 止まるとき：ファイルがない・UTF-8 の JSON でない（BOM の付いた UTF-8 は読む）・一番上の欄や行の欄（値の欄、`valid_from`・`valid_to`）が欠けている・値が整数でないか範囲の外（分子が負や分母より大きい、分母や端数の単位が0以下、割合が0〜100 の外）・日付が YYYY-MM-DD の形でない・期間が重なる・期間にすき間がある、のときに `ConsumptionTaxError` で止まり、それまでの表を使い続ける。数字が法令どおりかどうかは調べない
+- 効く範囲：その Python の処理全体（すべての `Book`）。帳簿を変えるのは `Book` のメソッドだけ、という決まりの例外である。スレッドの間で計算している最中に差し替えない。記帳の検査（経過措置の始まりの日など）は差し替えた後の記帳から効き、記帳済みの仕訳は調べ直さない
+- 年度の途中で変わる表：税率・地方消費税の割合・端数は、年度の末日の行で年度全体を計算する。年度の初日と末日に当たる行の値が違う（年度の途中で税率がなくなる場合を含む）ときは、その年度の消費税の確定を `ConsumptionTaxError` で止める。値の同じ行で区切っただけのとき、年度の途中から新しい税率が加わるとき、表の始まりが年度の途中のとき（標準の表で 2019-10-01 をまたぐ年度）は止めない。経過措置の割合は仕入の日で引くので、途中で変わってよい
+- 法律上の根拠：法令の定めなし（表の数字の根拠は、表の各行の `source` に書く）　本則・例外：区別なし
+
+#### `consumption_tax_rate_table_info()` → 辞書
+- 何をするか：いま使っている表の場所（`path`）、標準の表か（`is_standard`）、表の数字を法令で確かめた日（`laws_verified_as_of`）を返す
+- 法律上の根拠：法令の定めなし　本則・例外：区別なし
+
+#### `UnverifiedLawPeriodWarning`
+- 何か：表の `laws_verified_as_of`（標準の表は 2026-11-27）より後に終わる年度の消費税を確定したときに、`warnings` で出す知らせ。計算は止めない。出すのは確定の仕訳を記帳した後（`close_fiscal_year` では決算をすべて終えた後）で、知らせを例外にする設定でも帳簿は半端にならない。文は確かめた日ごとに同じなので、Python の既定の設定では、同じ呼び出しの場所からは一度だけ表示される
+- 結果ごとに見るとき：`ConsumptionTaxResult` の `beyond_verified_laws`（真なら、確かめた日より後に終わる年度）と `laws_verified_as_of`
+- 読み方：将来の年度を予測するアプリでは出るのが普通で、「確かめた日までの法令で計算した。その後の改正は入っていない」という意味。消すときは `warnings.filterwarnings("ignore", category=UnverifiedLawPeriodWarning)`
 - 法律上の根拠：法令の定めなし　本則・例外：区別なし
 
 ---
@@ -584,6 +610,14 @@ book.carry_forward_balances(fy1)
 ### 3-10. 予測のシステムの帳簿の層として使う
 `examples/invest_app/` に、仕様 第1-5-3節の組み立て方（前提 → スケジュール → 仕訳を作る → 進行役 → 分析）で、事業用の建物と土地を取得し、3年度目に売る例を置いた。`python -m examples.invest_app` で年度ごとの結果と NPV・IRR を表示する。テスト `tests/test_example_invest_app.py` が手計算と突き合わせる。
 
+### 3-11. 税制や会計基準が変わったとき
+`maintenance_ja.md` に、改正の種類ごとに直す場所（税率の表の欄、関数、定数）と、部品を書き換えずに税率の表を差し替える手順、コードを直すときのテストの足し方を書いた。表だけで済む改正なら、次のようにする。
+
+```python
+use_consumption_tax_rate_table("config/my_consumption_tax_rates.json")   # 標準の表を写して直したもの
+print(consumption_tax_rate_table_info())                                  # 差し替わったかを確かめる
+```
+
 ---
 
 ## 4. 止まったとき
@@ -593,6 +627,6 @@ book.carry_forward_balances(fy1)
 | `UnbalancedEntryError` | 借方合計と貸方合計が違う | 金額を直す。端数は、どの行で受けるかを使う側で決めて整数にしてから渡す |
 | `InvalidEntryError` | 欄の決まりに合わない（負の金額、整数でない金額、補助科目がない、消費税の欄が足りない・余計、仮払消費税の行と本体の行の証拠の食い違い、通常の仕訳で反対の側に取引の種類、`post` に `REVERSAL` を渡した、年度の日付の決まり、仕入の計算方法の違う年度への年度をまたぐ逆仕訳） | 例外の文に書いた欄を直す。年度をまたぐ逆仕訳で止まったときは、仕入の返還等の仕訳で書く |
 | `FiscalYearStateError` | 年度の状態に合わない仕訳・手順（締めた年度、確定の後の消費税の行、法人税等の計上の後の損益科目、手順の順序、古い順に締めていない、翌年度がない）、記帳済みの仕訳が新しい消費税の設定に合わない | 打ち消して前の状態に戻すか、手順の順序を直す。設定の変更で止まったときは、挙がった仕訳を打ち消してから変える |
-| `ConsumptionTaxError` | 千円単位の帳簿、`settled_by_ledger=False` の年度、消費税の科目の期首残高、途中から乗り換えた年度、個別対応方式で用途区分がない、取引の種類ごとの合計が負、課税売上割合の分子が負・分母が0以下、一括比例配分方式の2年の決まり | 例外の文の仕訳番号を見て直す。乗り換えた年度は `settled_by_ledger=False` にする |
+| `ConsumptionTaxError` | 千円単位の帳簿、`settled_by_ledger=False` の年度、消費税の科目の期首残高、途中から乗り換えた年度、個別対応方式で用途区分がない、取引の種類ごとの合計が負、課税売上割合の分子が負・分母が0以下、一括比例配分方式の2年の決まり、年度の途中で変わる税率の表。税率の表の読み込み（`use_consumption_tax_rate_table`）では、ファイルがない・形が合わない | 例外の文の仕訳番号を見て直す。乗り換えた年度は `settled_by_ledger=False` にする。表は例外の文に書いた欄を直す |
 | `CashFlowClassificationError` | 諸口・相手の科目のない記帳、既定値のない科目、様式にない行、現預金が両側にあり、ほかの科目の行も混ざる仕訳 | 現預金の行に `cash_flow_line` を書くか、科目表の既定値を足す |
 | `LayoutError` | 様式に割り付けていない科目・二度割り付けた科目、小計の組み方の誤り | 様式（JSON）を直す |

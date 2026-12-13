@@ -1,6 +1,6 @@
 # bkw_ledger 仕様書
 
-版：コード 0.9.0 に対応（2026-11-27）
+版：コード 0.9.1 に対応（2026-12-13）
 ライセンス：MIT
 
 この文書は bkw_ledger の設計を述べる。節の番号は作業の途中の版と同じにしてあり、そのため第0節と第13節はない。文中の日付（例「2026-11-26 に決めた」）は、その設計を決めた日である。関数ごとの説明と使い方は関数集（`functions_ja.md`）にある。
@@ -29,6 +29,7 @@
 - 帳簿の中身を変えるものは、すべて `Book` のメソッドにする：`post`、`post_adjusting_entries`、`reverse_entry`、`add_fiscal_year`、`update_consumption_tax_settings`、`close_fiscal_year` と、決算の各手順
 - 帳簿を読んで作るだけのものは、帳簿を受け取る関数にする：`build_general_ledger`、`build_trial_balance`、`build_monthly_trial_balance`、`build_balance_sheet`、`build_income_statement`、`build_cash_flow_statement`、`find_duplicate_entries` など
 - 決まりは「帳簿を変えるならメソッド、読むだけなら関数」の一つだけにする
+- 例外：税率の表の差し替え（`use_consumption_tax_rate_table`・`reset_consumption_tax_rate_table`）は、帳簿ではなく Python の処理全体の状態を変える関数である（第1-6節。2026-12-13）
 
 ### 1-3. 使う側
 - 第1-5節（使う場面）と第1-6節（誰の役に立つか）に書いた
@@ -203,6 +204,10 @@ invest_app/
 **続けるために要ること**
 - 関数集と使い方の例が、技術者にも会計の専門家にも読めるものであること（第15節）
 - 税制が変わったときに、税率の表と計算が直されていくこと。守り役（作者が採否を決めて直す）による
+- 部品の新しい版を待たずに、使う側が改正に合わせられること。税率の表は、使う側が写して直したものを `use_consumption_tax_rate_table(path)` で読み込ませられる（部品の中のファイルを書き換えない）。改正の種類ごとの直す場所は `maintenance_ja.md` に書く（2026-12-13 に決めた）
+- 部品がどの時点の法令に合わせているかを、使う側が分かること。税率の表の `laws_verified_as_of`（2026-11-27）に書き、それより後に終わる年度の消費税を確定したときは `UnverifiedLawPeriodWarning` を出す。止めない（将来の年度の予測では出るのが普通なので）。出すのは確定の仕訳を記帳した後（`close_fiscal_year` では決算をすべて終えた後）にし、知らせを例外にする設定でも帳簿が半端にならないようにする。結果にも `beyond_verified_laws` を持たせる（2026-12-13 に決めた）
+- `close_fiscal_year` は、途中の手順で止まったら、帳簿を呼ぶ前の状態に戻してから例外を返す。前年度・翌年度・法人税等の式は、何も記帳する前に調べる。失敗した呼び出しの中で使った仕訳番号は使い回さない（2026-12-13 に決めた）
+- 税率・地方消費税の割合・端数は年度の末日の行で年度全体を計算するので、年度の初日と末日に当たる行の値が違う年度は、消費税の確定を止める。年度の途中から加わる新しい税率と、表の始まり（2019-10-01）は止めない（2026-12-13 に決めた）
 - 公開の場所：GitHub の公開リポジトリと、作者のサイト kamachi.org
 
 ---
@@ -937,7 +942,7 @@ invest_app/
 
 
 - 試算表・財務諸表・消費税の計算の結果は、変更できない dataclass（`frozen=True`）で返す。行の並びも持つ。表にしたいときは `to_rows()` で辞書の並びにできる（pandas は使う側の任意）
-- 公開の約束に含めるもの：`bkw_ledger/__init__.py` に並べたクラス・関数・メソッドの名前と引数と返す形、仕訳の行の欄、例外の名前、科目表 JSON の形、様式 JSON の形、税率の表 JSON の形
+- 公開の約束に含めるもの：`bkw_ledger/__init__.py` の `__all__` に並べたクラス・関数・メソッドの名前と引数と返す形、仕訳の行の欄、例外の名前、科目表 JSON の形、様式 JSON の形、税率の表 JSON の形
 - 0.x の間は、公開の約束を変えることがある。1.0 からは、変えるときに大きな版番号を上げる（semantic versioning）
 
 ---
@@ -959,10 +964,12 @@ bkw_ledger/
     functions_ja.md    （関数集。凡例・関数ごとの説明と法律上の根拠・使い方。第15節）
     functions_en.md    （同じものの英語版）
     test_report_ja.md  （テストの記録。テストを走らせて書き出す。第15-4節）
+    maintenance_ja.md  （税制や会計基準が変わったときの直し方）
+  CHANGELOG.md         （版ごとの変更の記録）
   LICENSE              （MIT）
   pyproject.toml
   bkw_ledger/
-    __init__.py        （公開するものを並べる）
+    __init__.py        （公開するものを __all__ に並べる）
     accounts.py        （Account・ChartOfAccounts・AccountType・AccountRoles）
     book.py            （Book・BookSettings・post・reverse_entry・add_fiscal_year）
     journal.py         （JournalEntry・JournalLine・Journal・EntryKind）

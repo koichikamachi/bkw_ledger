@@ -47,10 +47,11 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import re
+import warnings
 from collections import defaultdict
 from dataclasses import dataclass, field
 from fractions import Fraction
-from functools import lru_cache
 from pathlib import Path
 
 from .consumption_tax_settings import AppliedCreditMethod, CreditMethod, TaxAmountMethod
@@ -71,10 +72,248 @@ _FULL_CREDIT_RATIO = Fraction(95, 100)        # 消費税法30条2項（95%未�
 _FULL_CREDIT_SALES_LIMIT = 500_000_000         # 消費税法30条2項（課税売上高5億円超）
 
 
-@lru_cache(maxsize=1)
-def _rate_table() -> dict:
-    with open(_DATA / "consumption_tax_rates_jp.json", encoding="utf-8") as f:
+_STANDARD_TABLE = _DATA / "consumption_tax_rates_jp.json"
+_MAINTENANCE_URL = "https://github.com/koichikamachi/bkw_ledger/blob/main/docs/maintenance_ja.md"
+
+
+class UnverifiedLawPeriodWarning(UserWarning):
+    """部品が法令を確かめた時点より後に終わる年度の消費税を確定したときの知らせ（止めはしない）。
+
+    将来の年度の予測では、この知らせが出るのが普通である。「確かめた時点の法令で計算した」という意味で、
+    その後の改正は入っていない。文は確かめた日ごとに同じなので、Python の既定の設定では、同じ呼び出しの
+    場所からは一度だけ表示される。知らせを消したいときは、warnings.filterwarnings で このクラスを "ignore" にする。
+    結果ごとに判断したいときは、ConsumptionTaxResult の beyond_verified_laws を見る。
+    """
+
+
+def _load_table(path: Path) -> dict:
+    with open(path, encoding="utf-8-sig") as f:  # BOM の付いた UTF-8（Windows のメモ帳など）も読む
         return json.load(f)
+
+
+_active_table_path: Path = _STANDARD_TABLE.resolve()
+_active_table: dict | None = None  # 読み込んで検査した表。計算はこれを使い、ファイルを開き直さない
+
+
+def _rate_table() -> dict:
+    global _active_table
+    if _active_table is None:
+        _active_table = _load_table(_active_table_path)
+    return _active_table
+
+
+def _is_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+# 表ごとに、行に要る欄と、その値の決まり（"num"：0 以上の整数〔同じ行の分母以下〕、"pos"：正の整数、"pct"：0〜100 の整数）
+_REQUIRED_FIELDS = {
+    "tax_rates": {"rate": "pos", "national_numerator": "num", "national_denominator": "pos"},
+    "transitional_credit_ratios_for_non_qualified_purchases.periods": {"ratio_percent": "pct"},
+    "local_consumption_tax_ratios": {"numerator": "num", "denominator": "pos"},
+    "rounding_rules": {"tax_base_unit": "pos", "net_tax_unit": "pos", "local_tax_unit": "pos"},
+}
+
+
+def _strict_date(text) -> _dt.date:
+    """YYYY-MM-DD の形の日付だけを読む（fromisoformat は 20191001 などの形も読むので、形を先に調べる）。"""
+    if not isinstance(text, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        raise ValueError(f"YYYY-MM-DD でない：{text!r}")
+    return _dt.date.fromisoformat(text)
+
+
+def _check_rate_table(table, where: str) -> None:
+    """差し替える税率の表の形を調べる。止めるとき：一番上の欄・行の欄（値と valid_from・valid_to）が欠けている、
+    値が整数でない・範囲の外、日付が YYYY-MM-DD で読めない、期間が重なる。数字が法令どおりかどうかは調べない。"""
+    if not isinstance(table, dict):
+        raise ConsumptionTaxError(f"税率の表 {where} は、JSON のオブジェクト（{{ … }}）にする")
+
+    def rows_of(name):
+        node = table
+        for key in name.split("."):
+            if not isinstance(node, dict) or key not in node:
+                raise ConsumptionTaxError(f"税率の表 {where} に {name} がない。標準の表と同じ形にする")
+            node = node[key]
+        if not isinstance(node, list) or not node:
+            raise ConsumptionTaxError(f"税率の表 {where} の {name} は、1行以上の並びにする")
+        return node
+
+    def check_rows(name, rows):
+        fields = _REQUIRED_FIELDS[name]
+        spans = {}
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ConsumptionTaxError(f"税率の表 {where} の {name} に、オブジェクトでない行がある：{row!r}")
+            for key, rule in list(fields.items()) + [("valid_from", None), ("valid_to", None)]:
+                if key not in row:
+                    raise ConsumptionTaxError(f"税率の表 {where} の {name} に、欄 {key} のない行がある：{row}")
+                if rule is None:
+                    continue
+                value = row[key]
+                ok = _is_int(value) and ((rule == "num" and value >= 0) or (rule == "pos" and value > 0)
+                                          or (rule == "pct" and 0 <= value <= 100))
+                if not ok:
+                    need = {"num": "0 以上の整数", "pos": "正の整数", "pct": "0〜100 の整数"}[rule]
+                    raise ConsumptionTaxError(f"税率の表 {where} の {name} の {key} は {need} にする：{row}")
+            for key in ("national_numerator", "numerator"):
+                denominator = row.get("national_denominator" if key == "national_numerator" else "denominator")
+                if key in row and _is_int(denominator) and row[key] > denominator:
+                    raise ConsumptionTaxError(f"税率の表 {where} の {name} の {key} は、分母以下にする：{row}")
+            try:
+                start = _strict_date(row["valid_from"])
+                end = _strict_date(row["valid_to"]) if row["valid_to"] is not None else None
+            except (TypeError, ValueError) as exc:
+                raise ConsumptionTaxError(
+                    f"税率の表 {where} の {name} に、valid_from・valid_to が YYYY-MM-DD（valid_to は null も可）で読めない行がある：{row}"
+                ) from exc
+            if end is not None and end < start:
+                raise ConsumptionTaxError(f"税率の表 {where} の {name} に、valid_to が valid_from より前の行がある：{row}")
+            group = row["rate"] if name == "tax_rates" else None   # 税率の行は税率ごとに重なりを調べる
+            spans.setdefault(group, []).append((start, end))
+        for group, items in spans.items():
+            items.sort()
+            label = f"{name}（{group}%）" if group is not None else name
+            for (s1, e1), (s2, _e2) in zip(items, items[1:]):
+                if e1 is None or s2 <= e1:
+                    raise ConsumptionTaxError(f"税率の表 {where} の {label} に、期間の重なる行がある（{s1} からの行と {s2} からの行）")
+                if s2 != e1 + _dt.timedelta(days=1):
+                    raise ConsumptionTaxError(f"税率の表 {where} の {label} に、期間のすき間がある（{e1} までの行の次が {s2} から）")
+
+    for name in _REQUIRED_FIELDS:
+        check_rows(name, rows_of(name))
+    verified = table.get("laws_verified_as_of")
+    if verified is not None:
+        try:
+            _strict_date(verified)
+        except (TypeError, ValueError) as exc:
+            raise ConsumptionTaxError(f"税率の表 {where} の laws_verified_as_of は YYYY-MM-DD で書く") from exc
+
+
+def use_consumption_tax_rate_table(path) -> None:
+    """消費税の税率の表を、使う側が用意した JSON ファイルに差し替える。
+
+    いつ使うか：税率・経過措置の割合・端数の単位などが改正されたのに、部品の新しい版がまだ出ていないとき。
+    部品の中のファイル（bkw_ledger/data/consumption_tax_rates_jp.json）を書き換えずに済む。
+    手順は docs/maintenance_ja.md（https://github.com/koichikamachi/bkw_ledger/blob/main/docs/maintenance_ja.md）。
+
+    使い方：
+        import bkw_ledger
+        bkw_ledger.use_consumption_tax_rate_table("my_rates.json")   # 標準の表を写して直したもの
+        ...                                                          # 以後の計算はこの表で行う
+        bkw_ledger.reset_consumption_tax_rate_table()                # 標準の表に戻す
+
+    注意：
+      - 読み込むときに表を検査し、検査した中身を覚えて使う。後でファイルを書き換えたり消したり、
+        作業フォルダを変えたりしても、計算は変わらない（直した表を使うには、もう一度これを呼ぶ）
+      - 検査するもの：一番上の欄、行ごとの欄（値と valid_from・valid_to）、値が整数か・範囲の内か、日付の形、
+        期間の重なり。合わなければ ConsumptionTaxError で止まり、それまでの表を使い続ける。
+        数字が法令どおりかどうかは調べない。それは使う側が確かめる
+      - 差し替えは、この Python の処理全体（すべての Book）に効く。帳簿を変えるのは Book のメソッドだけ、
+        という部品の決まりの例外である。スレッドの間で計算している最中に差し替えないこと
+      - 記帳の検査（経過措置の始まりの日など）は差し替えた後の記帳から効き、記帳済みの仕訳は調べ直さない
+      - 表の laws_verified_as_of に、その表の数字を法令で確かめた日を書いておくと、それより後に終わる年度の
+        消費税を確定したときに UnverifiedLawPeriodWarning を出す
+    """
+    global _active_table_path, _active_table
+    if path is None:
+        raise ConsumptionTaxError("税率の表のファイルの場所を渡す")
+    try:
+        target = Path(path).resolve()
+        table = _load_table(target)
+    except (OSError, TypeError) as exc:
+        raise ConsumptionTaxError(f"税率の表 {path} を開けない：{exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise ConsumptionTaxError(f"税率の表 {path} は UTF-8 で書く：{exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ConsumptionTaxError(f"税率の表 {path} は JSON として読めない：{exc}") from exc
+    _check_rate_table(table, str(target))
+    _active_table_path, _active_table = target, table
+
+
+def reset_consumption_tax_rate_table() -> None:
+    """消費税の税率の表を、部品に入っている標準の表に戻す。"""
+    global _active_table_path, _active_table
+    _active_table_path, _active_table = _STANDARD_TABLE.resolve(), None
+
+
+def consumption_tax_rate_table_info() -> dict:
+    """いま使っている税率の表について、次の辞書を返す。
+
+    path：表のファイルの場所（絶対パス）。is_standard：部品に入っている標準の表か。
+    laws_verified_as_of：表の数字を法令で確かめた日（date。表に書いていなければ None）。
+    """
+    table = _rate_table()
+    verified = table.get("laws_verified_as_of")
+    return {
+        "path": str(_active_table_path),
+        "is_standard": _active_table_path == _STANDARD_TABLE.resolve(),
+        "laws_verified_as_of": _dt.date.fromisoformat(verified) if verified else None,
+    }
+
+
+def _verified_date() -> _dt.date | None:
+    return consumption_tax_rate_table_info()["laws_verified_as_of"]
+
+
+def warn_if_beyond_verified_laws(result: "ConsumptionTaxResult") -> None:
+    """確定の結果が、法令を確かめた日より後に終わる年度のものなら、UnverifiedLawPeriodWarning を出す（部品の中で使う）。"""
+    if not result.beyond_verified_laws:
+        return
+    verified = result.laws_verified_as_of
+    warnings.warn(
+        f"{verified} より後に終わる年度の消費税を、{verified} 時点で確かめた法令で計算した。その後の改正は入っていない。"
+        f"改正があれば {_MAINTENANCE_URL} の手順で表やコードを直す（この知らせは計算を止めない。"
+        "消すときは UnverifiedLawPeriodWarning を warnings で ignore にする）",
+        UnverifiedLawPeriodWarning,
+        stacklevel=_stacklevel_outside_package(),
+    )
+
+
+def _stacklevel_outside_package() -> int:
+    """知らせの出どころを、部品の中ではなく、部品を呼んだアプリの行として示すための stacklevel。"""
+    import os
+    import sys
+
+    package_dir = str(Path(__file__).resolve().parent) + os.sep
+    level, frame = 1, sys._getframe(1)
+    while frame is not None and str(Path(frame.f_code.co_filename).resolve()).startswith(package_dir):
+        level += 1
+        frame = frame.f_back
+    return level
+
+
+def _check_no_midyear_change(fy) -> None:
+    """年度の末日の行で年度全体を計算する表（税率・地方消費税の割合・端数）の値が、年度の途中で変わらないかを調べる。
+
+    年度の初日に当たる行と末日に当たる行を比べ、値の欄が違えば止める。初日に当たる行がない（表の始まりが年度の途中。
+    標準の表では 2019-10-01 より前に始まる年度）ときは、それより前の決まりは表にないので比べない。
+    税率は税率ごとに比べ、年度の途中で終わる税率があれば止める（年度の途中から新しく加わる税率は止めない）。
+    経過措置の割合は仕入の日で引くので、ここでは調べない。
+    """
+    table = _rate_table()
+
+    def stop(name, detail):
+        raise ConsumptionTaxError(
+            f"税率の表の {name} が、年度（{fy.start_date}〜{fy.end_date}）の途中で変わる（{detail}）。部品は年度の末日の行で"
+            f"年度全体を計算するので、この年度は確定しない。settled_by_ledger=False にして使う側で計算するか、部品の計算を直す"
+            f"（{_MAINTENANCE_URL}）"
+        )
+
+    def values(name, row):
+        return {k: row[k] for k in _REQUIRED_FIELDS[name]}
+
+    for name in ("local_consumption_tax_ratios", "rounding_rules"):
+        first, last = _valid_rows(table[name], fy.start_date), _valid_rows(table[name], fy.end_date)
+        if first and last and values(name, first[0]) != values(name, last[0]):
+            stop(name, f"{first[0]['valid_from']} からの行と {last[0]['valid_from']} からの行の値が違う")
+    rows = table["tax_rates"]
+    for rate in {r["rate"] for r in rows}:
+        mine = [r for r in rows if r["rate"] == rate]
+        first, last = _valid_rows(mine, fy.start_date), _valid_rows(mine, fy.end_date)
+        if first and not last:
+            stop("tax_rates", f"税率 {rate}% が年度の途中で終わる")
+        if first and last and values("tax_rates", first[0]) != values("tax_rates", last[0]):
+            stop("tax_rates", f"税率 {rate}% の国税の割合が変わる")
 
 
 def _valid_rows(rows, day: _dt.date) -> list:
@@ -167,7 +406,7 @@ def rounding_rules(day: _dt.date) -> dict:
             国税庁の申告書の書き方の付表の注意書き（2026-11-27 に e-Gov の全文で確かめた）
       本則・例外：区別なし
     """
-    return _one_row("rounding_rules", day)
+    return dict(_one_row("rounding_rules", day))  # 写しを返す（返した辞書を書き換えても、表は変わらない）
 
 
 def _floor(value: Fraction) -> int:
@@ -215,6 +454,8 @@ class ConsumptionTaxResult:
     entry_id: int | None = None
     input_tax_on_purchases_by_rate: dict = field(default_factory=dict)  # 税率 → C_p（付表2-3 の ⑩＋⑫ の列）
     signed_deductible_by_rate: dict = field(default_factory=dict)       # 税率 → 列の額（⑱・㉑・㉒。正は ㉖、負は ㉗）
+    laws_verified_as_of: _dt.date | None = None  # 計算に使った税率の表の数字を法令で確かめた日
+    beyond_verified_laws: bool = False            # 年度の末日がその日より後か（真なら、その後の改正は入っていない）
 
 
 @dataclass
@@ -379,6 +620,9 @@ def _per_rate(amounts: dict, factor) -> int:
 def compute_consumption_tax(book, fy) -> ConsumptionTaxResult:
     """消費税の計算だけを行い、結果を返す（帳簿は変えない）。
 
+    UnverifiedLawPeriodWarning は出さない（知らせは確定のときに出す）。法令を確かめた日より後に終わる年度かどうかは、
+    結果の beyond_verified_laws で見る。
+
     法律上の根拠（Legal basis）
       根拠：消費税法45条1項（計算の順序）ほか、手順ごとの根拠はコードの各行のコメントとモジュールの先頭
       本則・例外：手順ごとにコメントに書く
@@ -397,6 +641,7 @@ def compute_consumption_tax(book, fy) -> ConsumptionTaxResult:
             "年度の途中の日付の開始仕訳がある年度（年度の途中から乗り換えた年度）は、部品で消費税を確定しない。"
             "settled_by_ledger=False にして、使う側が計算する（第4-3節）"
         )
+    _check_no_midyear_change(fy)
     for code in roles.consumption_tax_accounts:
         opening = sum(
             line.debit - line.credit
@@ -564,7 +809,10 @@ def compute_consumption_tax(book, fy) -> ConsumptionTaxResult:
     n_amount = _truncate((c_p - c_r - d_signed) * (1 + local_ratio))
     r_amount = o_balance + n_amount - i_balance - annual
 
+    verified = _verified_date()
     return ConsumptionTaxResult(
+        laws_verified_as_of=verified,
+        beyond_verified_laws=verified is not None and fy.end_date > verified,
         tax_base_by_rate=tax_base,
         output_tax=output_tax,
         input_tax_on_purchases=c_p,

@@ -86,7 +86,18 @@ def _transitional_start() -> _dt.date:
 
 
 class Book:
-    """帳簿。勘定科目表・帳簿の設定・年度の並び・仕訳帳をまとめた入れ物。"""
+    """帳簿。勘定科目表・帳簿の設定・年度の並び・仕訳帳をまとめた入れ物。
+
+    プログラマー向け（For programmers）
+      アプリで最初に一つ作る。帳簿の中身を変えるのは Book のメソッド（add_fiscal_year・post・close_fiscal_year など）
+      だけで、読むだけの処理（build_trial_balance など）は帳簿を受け取る関数にしてある。
+      最小の例：
+          book = Book(standard_chart_of_accounts())
+          fy = book.add_fiscal_year(date(2027, 4, 1), date(2028, 3, 31), is_founding_year=True)
+          book.add_fiscal_year(date(2028, 4, 1), date(2029, 3, 31))   # 決算で繰り越す先の年度も加えておく
+      保存：帳簿をファイルやデータベースに保存する機能は持たない。仕訳（JournalEntry）を保存しておき、
+            読み込むときに post し直す。
+    """
 
     def __init__(self, chart: ChartOfAccounts, settings: BookSettings | None = None):
         self.chart = chart
@@ -124,6 +135,12 @@ class Book:
         is_founding_year: bool = False,
     ) -> FiscalYear:
         """年度を加える。12か月とは限らない。終了日は月末、開始日は月の初日（設立した年度を除く）。
+
+        プログラマー向け（For programmers）
+          年度は古い順に、すき間なく続けて加える。close_fiscal_year は翌年度へ残高を繰り越すので、
+          締める年度の翌年度も先に加えておく（5か年の計画なら6年度分を加える）。
+          consumption_tax_settings を省くと、売上は割戻し計算、仕入は積上げ計算、個別対応方式になる。
+          設立した年度は is_founding_year=True にすると、開始日を月の途中にできる。
         
         法律上の根拠（Legal basis）
           根拠：消費税法30条5項・消費税法基本通達11-2-21（一括比例配分方式の2年の継続）。年度の区切りは会社の定款による
@@ -256,6 +273,31 @@ class Book:
         index = self._fiscal_years.index(self._own(fiscal_year))
         return self._fiscal_years[index + 1] if index + 1 < len(self._fiscal_years) else None
 
+    def _snapshot(self) -> tuple:
+        """帳簿の中身の写し（close_fiscal_year が途中で止まったときに戻すため）。仕訳は変わらない物なので浅い写しでよい。
+        年度は並びと、年度ごとの消費税の設定（update_consumption_tax_settings で変わる）を写す。
+        仕訳番号の次の値（_next_id）は戻さない（失敗した呼び出しの中で使った番号を、別の仕訳に使い回さないため）。"""
+        return (
+            list(self._fiscal_years),
+            {fy: fy.consumption_tax_settings for fy in self._fiscal_years},
+            list(self.journal.entries),
+            dict(self._status),
+            dict(self._tax_results),
+            {k: (list(v) if isinstance(v, list) else dict(v) if isinstance(v, dict) else v) for k, v in self._step_points.items()},
+            set(self._reversed_ids),
+        )
+
+    def _restore(self, snapshot: tuple) -> None:
+        fiscal_years, settings, entries, status, tax_results, step_points, reversed_ids = snapshot
+        self._fiscal_years[:] = fiscal_years
+        for fy, value in settings.items():
+            fy.consumption_tax_settings = value
+        self.journal.entries[:] = entries
+        self._status = status
+        self._tax_results = tax_results
+        self._step_points = step_points
+        self._reversed_ids = reversed_ids
+
     def _own(self, fiscal_year: FiscalYear) -> FiscalYear:
         for fy in self._fiscal_years:
             if fy == fiscal_year:
@@ -354,6 +396,21 @@ class Book:
     # ------------------------------------------------------------------
     def post(self, entry: JournalEntry) -> JournalEntry:
         """仕訳を検査して仕訳帳に加える。元帳を直に書き換えない。
+
+        プログラマー向け（For programmers）
+          アプリが作った仕訳は、すべてこれで記帳する。決まりに合わない仕訳は記帳せずに例外で止まる
+          （帳簿は変わらない）。よく止まる理由と直し方：
+            - 借方合計と貸方合計が違う（UnbalancedEntryError）→ 金額を見直す
+            - 日付を含む年度がない（InvalidEntryError）→ 先に add_fiscal_year で年度を加える
+            - 収益・費用の科目の行に tax_category がない → 消費税の対象外の行も TaxCategory.OUT_OF_SCOPE と書く
+            - 課税・非課税の行に tax_transaction がない → 売上なら SALE、仕入なら PURCHASE などを書く
+            - 仕入の行に input_tax_evidence がない → 適格請求書の有無を書く
+          記帳では止まらず、後で止まるもの：
+            - 仕入の行の purchase_use（個別対応方式の用途区分）がないと、個別対応方式で全額控除にならない年度の
+              消費税の確定のときに ConsumptionTaxError で止まる。仕入の行には初めから書いておく
+            - 現預金どうしの振替と、ほかの取引（振込手数料など）を一つの仕訳に書くと、キャッシュ・フロー計算書を
+              作るときに止まる。別の仕訳に分ける
+          記帳した仕訳（仕訳番号の付いたもの）を返す。
         
         法律上の根拠（Legal basis）
           根拠：会社法432条1項（適時に正確な会計帳簿を作る）。複式簿記の手続
@@ -377,6 +434,10 @@ class Book:
         self, fiscal_year: FiscalYear, adjusting_entries: Iterable[JournalEntry]
     ) -> list[JournalEntry]:
         """決算整理仕訳を年度の末日の日付で記帳する（中身の正しさは判断しない）。
+
+        プログラマー向け（For programmers）
+          減価償却・引当金・経過勘定などの仕訳を渡す。日付は何であっても年度の末日に置き換える。
+          ふつうは close_fiscal_year の adjusting_entries に渡せば足り、これを直に呼ぶ必要はない。
         
         法律上の根拠（Legal basis）
           根拠：会社法432条1項（適時に正確な会計帳簿を作る）。複式簿記の手続
@@ -398,6 +459,10 @@ class Book:
 
     def reverse_entry(self, entry_id: int, date: _dt.date) -> JournalEntry:
         """元の仕訳の借方・貸方を入れ替えた逆仕訳を作る。欄はそのまま写す。
+
+        プログラマー向け（For programmers）
+          記帳した仕訳は消せない（仕訳帳は追記だけ）。誤りを取り消すときは、これで逆仕訳を記帳してから、
+          正しい仕訳を記帳し直す。entry_id は post が返した仕訳の entry_id。
         
         法律上の根拠（Legal basis）
           根拠：会社法432条1項（適時に正確な会計帳簿を作る）。複式簿記の手続
@@ -824,6 +889,11 @@ class Book:
         include_opening: bool = True,
     ) -> int:
         """借方を正とする残高。
+
+        プログラマー向け（For programmers）
+          アプリが途中で残高を見て判断するときに使う（例：月末の預金が足りなければ借入の仕訳を作る）。
+          負債・純資産・収益は貸方残高なので負の数で返る（未払消費税等が 300,000 なら -300,000）。
+          until を渡すとその日までの残高。年度の期首の残高（前年度から繰り越した額）を含む。
         
         法律上の根拠（Legal basis）
           根拠：法令の定めなし（簿記の手続）
@@ -842,7 +912,14 @@ class Book:
     # 決算の手順（中身は closing.py・consumption_tax.py）
     # ------------------------------------------------------------------
     def settle_consumption_tax(self, fiscal_year: FiscalYear):
-        """
+        """消費税を確定し、確定の仕訳（仮受消費税・仮払消費税を消し、未払消費税等または未収還付消費税等を立てる）を記帳する。
+
+        プログラマー向け（For programmers）
+          ふつうは close_fiscal_year がこれを呼ぶので、直に呼ぶ必要はない。結果（ConsumptionTaxResult）の
+          annual_tax が国税と地方消費税を合わせた年税額。法令を確かめた時点（税率の表の laws_verified_as_of）より
+          後に終わる年度では、確定の仕訳を記帳した後に UnverifiedLawPeriodWarning を出す（止めない）。
+          結果の beyond_verified_laws でも分かる。
+
         法律上の根拠（Legal basis）
           根拠：消費税法45条1項ほか（consumption_tax.py のコメント）
           本則・例外：本則課税・税抜経理。手順ごとの本則・例外は consumption_tax.py
@@ -901,7 +978,29 @@ class Book:
         income_tax_calculator=None,
         after_consumption_tax: Callable | None = None,
     ):
-        """
+        """年度の決算を一度に行う：決算整理 → 消費税の確定 → 法人税等の計上 → 損益振替 → 資本振替 → 翌年度への繰越。
+
+        プログラマー向け（For programmers）
+          年度の取引をすべて post した後に、年度ごとに古い順に一度呼ぶ。
+          最小の例：
+              result = book.close_fiscal_year(
+                  fy,
+                  adjusting_entries=[depreciation_entry],                    # 減価償却などの決算整理仕訳
+                  income_tax_calculator=FlatRateIncomeTaxCalculator("0.3"),  # 法人税等の式（差し替えられる）
+              )
+              result.annual_tax        # 消費税の年税額（部品で確定しない年度は result が None）
+          よく止まる理由：前年度を締めていない／翌年度を add_fiscal_year で加えていない／income_tax_calculator を渡していない。
+          この三つは何も記帳する前に調べる。それより後の手順で止まったとき（消費税の確定で止まった、など）も、
+          帳簿を呼ぶ前の状態に戻してから例外を返すので、直して同じ呼び方でやり直せる（決算整理仕訳も二重にならない）。
+          戻すとき、失敗した呼び出しの中で記帳された仕訳（after_consumption_tax の中の記帳を含む）はすべて消え、
+          その仕訳番号は使わずに飛ばす。失敗した呼び出しの中で得た仕訳番号は、覚えておかない。
+          法令を確かめた時点より後に終わる年度では、決算をすべて終えた後に UnverifiedLawPeriodWarning を出す。
+          知らせを例外にする設定（warnings を "error"）では、年度は締まった後に例外が上がる。そのときの消費税の結果は
+          book.consumption_tax_result(fy) で引ける。
+          締めた年度には記帳できない。直すときは、翌年度に修正の仕訳を書く。
+          after_consumption_tax：消費税の確定の後、法人税等の計上の前に決算整理仕訳を足したいときの関数
+          （確定の結果を受け取り、仕訳の並びを返す。控除できない消費税を租税公課にする仕訳などに使う）。
+
         法律上の根拠（Legal basis）
           根拠：各手順の根拠による（closing.py のコメント）
           本則・例外：区別なし
